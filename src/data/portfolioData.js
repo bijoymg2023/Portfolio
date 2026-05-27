@@ -17,11 +17,11 @@ export const personalInfo = {
   location: "India",
 };
 
-export const aboutText = `Final-year Computer Science student with knowledge of networking, operating systems, and secure application development. Proficient in Python and Linux, with growing interest in cybersecurity and system-oriented problem solving. Seeking an entry-level Software Engineer role to apply my programming knowledge and contribute to building reliable and well-structured software solutions within a collaborative team environment.`;
+export const aboutText = `Computer Science and Engineering graduate with knowledge of networking, operating systems, and secure application development. Proficient in Python and Linux, with growing interest in cybersecurity and system-oriented problem solving. Seeking an entry-level Software Engineer role to apply my programming knowledge and contribute to building reliable and well-structured software solutions within a collaborative team environment.`;
 
 export const stats = [
   { label: "Projects Built", value: 4, suffix: "+" },
-  { label: "Current CGPA", value: 7.55, suffix: "", decimals: 2 },
+  { label: "CGPA", value: 7.58, suffix: "", decimals: 2 },
   { label: "Certifications", value: 3, suffix: "+" },
 ];
 
@@ -30,10 +30,10 @@ export const education = [
     id: "btech",
     title: "B.Tech: Computer Science and Engineering",
     organization: "Saintgits College of Engineering",
-    period: "2022 – 2026 (Present)",
+    period: "2022 – 2026",
     icon: "GraduationCap",
     details: [
-      "CGPA: 7.55 (Current)",
+      "CGPA: 7.58",
       "Relevant Coursework: Data Structures, Algorithms, Operating Systems, DBMS, Computer Networks, OOP",
       "Member of Cyber Security Club (2024)",
     ],

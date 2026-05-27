@@ -6,6 +6,7 @@ import About from './components/About';
 import Timeline from './components/Timeline';
 import Projects from './components/Projects';
 import Skills from './components/Skills';
+import Resume from './components/Resume';
 import Contact from './components/Contact';
 import ScrollToTop from './components/ScrollToTop';
 import './App.css';
@@ -42,6 +43,7 @@ function App() {
         <Timeline />
         <Projects />
         <Skills />
+        <Resume />
         <Contact />
       </main>
       <ScrollToTop />

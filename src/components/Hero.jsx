@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronDown, Download, ArrowRight } from 'lucide-react';
+import { ChevronDown, FileText, ArrowRight } from 'lucide-react';
 import ParticleCanvas from './ParticleCanvas';
 import { personalInfo } from '../data/portfolioData';
 import './Hero.css';
@@ -111,14 +111,13 @@ function Hero() {
               View My Work
               <ArrowRight size={18} />
             </button>
-            <a
-              href="/resume.pdf"
-              download="Bijoy_Mathew_George_Resume.pdf"
+            <button
               className="btn btn-secondary"
+              onClick={() => document.getElementById('resume')?.scrollIntoView({ behavior: 'smooth' })}
             >
-              <Download size={18} />
-              Download Resume
-            </a>
+              <FileText size={18} />
+              View Resume
+            </button>
           </motion.div>
         </motion.div>
       </div>
