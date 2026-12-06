@@ -169,9 +169,6 @@ const globeRoutes=[[0,1],[1,2],[1,3],[2,4],[3,4],[4,5],[5,6],[5,7],[6,8],[8,0],[
 function SecurityScene(){
  const canvas=useRef(null);
  const settings=useRef({rotate:true,lon:55,lat:12,drag:null,zoom:1,selected:-1,hover:-1});
- const [auto,setAuto]=useState(true);
- const [zoom,setZoom]=useState(1);
- const [selected,setSelected]=useState(-1);
  const screen=useRef([]);
  useEffect(()=>{
   const el=canvas.current,ctx=el.getContext('2d');if(!ctx)return;
@@ -219,16 +216,10 @@ function SecurityScene(){
  },[]);
  function nearest(e){const r=e.currentTarget.getBoundingClientRect();let best=-1,d=17;screen.current.forEach((p,i)=>{if(p){const n=Math.hypot(p.x-(e.clientX-r.left),p.y-(e.clientY-r.top));if(n<d){d=n;best=i}}});return best}
  function move(e){const s=settings.current;if(s.drag){const dx=e.clientX-s.drag.x,dy=e.clientY-s.drag.y;s.lon-=dx*.55;s.lat=Math.max(-75,Math.min(75,s.lat+dy*.45));s.drag.x=e.clientX;s.drag.y=e.clientY;s.drag.distance+=Math.hypot(dx,dy)}else{s.hover=nearest(e);e.currentTarget.style.cursor=s.hover>=0?'pointer':'grab'}}
- function choose(i){settings.current.selected=i;setSelected(i)}
+ function choose(i){settings.current.selected=i}
  function end(e){const s=settings.current;if(s.drag&&s.drag.distance<6)choose(nearest(e));s.drag=null}
- function changeZoom(v){settings.current.zoom=v;setZoom(v)}
- function toggle(){settings.current.rotate=!auto;setAuto(!auto)}
  return <motion.div className="globe-scene" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}}>
- <div className="globe-top"><span>GLOBAL / NETWORK</span><span>● SIMULATION</span></div>
- <canvas ref={canvas} className="globe-canvas" aria-label="Interactive three-dimensional network globe. Drag to rotate and select a city, or use the accessible city selector." onPointerDown={e=>{settings.current.drag={x:e.clientX,y:e.clientY,distance:0};e.currentTarget.setPointerCapture(e.pointerId)}} onPointerMove={move} onPointerUp={end} onPointerCancel={()=>{settings.current.drag=null}} onPointerLeave={()=>{settings.current.hover=-1}}/>
- <div className="globe-toolbar"><button type="button" onClick={toggle} aria-pressed={auto}>{auto?'Pause':'Rotate'}</button><button type="button" aria-label="Zoom out" disabled={zoom<=.75} onClick={()=>changeZoom(Math.max(.75,zoom-.1))}>−</button><button type="button" aria-label="Zoom in" disabled={zoom>=1.15} onClick={()=>changeZoom(Math.min(1.15,zoom+.1))}>+</button><button type="button" onClick={()=>{settings.current.lon=55;settings.current.lat=12;changeZoom(1);choose(-1)}}>Reset</button></div>
- <div className="globe-footer"><label htmlFor="globe-city">Explore a hub</label><select id="globe-city" value={selected} onChange={e=>{const i=Number(e.target.value);choose(i);if(i>=0){settings.current.lon=globeCities[i].lon;settings.current.lat=globeCities[i].lat;settings.current.rotate=false;setAuto(false)}}}><option value="-1">Select city</option>{globeCities.map((c,i)=><option key={c.name} value={i}>{c.name}</option>)}</select></div>
- <p className="globe-caption">Drag to rotate · Select a hub · Illustrative connections</p>
+ <canvas ref={canvas} className="globe-canvas" aria-label="Illustrative three-dimensional network globe. Drag to rotate. Tap a city to identify it." onPointerDown={e=>{settings.current.drag={x:e.clientX,y:e.clientY,distance:0};e.currentTarget.setPointerCapture(e.pointerId)}} onPointerMove={move} onPointerUp={end} onPointerCancel={()=>{settings.current.drag=null}} onPointerLeave={()=>{settings.current.hover=-1}}/>
  </motion.div>
 }
 function App(){
