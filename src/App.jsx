@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, MotionConfig, useScroll } from 'framer-motion';
+import { Analytics } from '@vercel/analytics/react';
 import './App.css';
 
 const github='https://github.com/bijoymg2023';
@@ -233,6 +234,7 @@ function App(){
  useEffect(()=>{if(!('IntersectionObserver' in window))return;const obs=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting)setActive(e.target.id)},{rootMargin:'-15% 0px -60% 0px'});document.querySelectorAll('main section[id]').forEach(e=>obs.observe(e));return()=>obs.disconnect()},[]);
  useEffect(()=>{const close=e=>{if(e.key==='Escape')setMenu(false)};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close)},[]);
  return <MotionConfig reducedMotion="user"><div className="site">
+ <Analytics />
  <CyberRain/>
  <a href="#main" className="skip">Skip to content</a>
  <header className="header"><div className="header-inner"><a href="#home" className="wordmark" aria-label="Bijoy Mathew George home">bijoy<span>.</span><small> / portfolio</small></a><nav id="site-nav" className={menu?'open':''} aria-label="Main navigation">{navigation.map(([id,label])=><a key={id} href={'#'+id} aria-current={active===id?'location':undefined} onClick={()=>setMenu(false)}>{label}</a>)}</nav><div className="header-actions"><ThemeToggle theme={theme} setTheme={setTheme}/><button className="menu" aria-controls="site-nav" aria-expanded={menu} onClick={()=>setMenu(v=>!v)}>{menu?'Close':'Menu'}</button></div></div><motion.div className="progress" style={{scaleX:scrollYProgress}}/></header>
