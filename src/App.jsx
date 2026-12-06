@@ -148,6 +148,31 @@ function CyberRain(){
  },[]);
  return <div className="cyber-rain" aria-hidden="true"><canvas ref={canvas}/></div>
 }
+const securityNodes=[
+ {name:'VAPT',title:'Offensive security',description:'Test applications and networks in authorized environments.',x:22,y:23},
+ {name:'SOC',title:'Defensive operations',description:'Monitor events, analyze logs and investigate alerts.',x:78,y:23},
+ {name:'AD',title:'Identity security',description:'Explore authentication, permissions and endpoint security.',x:22,y:77},
+ {name:'MOBILE',title:'Mobile security',description:'Assess Android applications in controlled laboratories.',x:78,y:77}
+];
+function SecurityScene(){
+ const [selected,setSelected]=useState(0);
+ const scene=useRef(null);
+ function move(e){if(e.pointerType==='touch')return;const rect=e.currentTarget.getBoundingClientRect();scene.current.style.setProperty('--pointer-x',((e.clientX-rect.left)/rect.width*100)+'%');scene.current.style.setProperty('--pointer-y',((e.clientY-rect.top)/rect.height*100)+'%')}
+ function reset(){scene.current.style.setProperty('--pointer-x','50%');scene.current.style.setProperty('--pointer-y','50%')}
+ return <motion.div className="hero-scene" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}} ref={scene} onPointerMove={move} onPointerLeave={reset}>
+ <div className="scene-top"><span>SECURITY / NETWORK</span><span>0{selected+1} / 04</span></div>
+ <div className="scene-map">
+ <div className="scene-grid" aria-hidden="true"/><div className="scene-scan" aria-hidden="true"/>
+ <svg className="scene-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+ {securityNodes.map((node,i)=><g key={node.name}><line x1="50" y1="50" x2={node.x} y2={node.y} className={selected===i?'link-active':''}/></g>)}
+ <circle cx="50" cy="50" r="24" className="scene-orbit"/><circle cx="50" cy="50" r="36" className="scene-orbit outer"/>
+ </svg>
+ <div className="scene-core" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><rect x="12" y="12" width="24" height="24" rx="5"/><path d="M18 6v6m12-6v6M18 36v6m12-6v6M6 18h6m-6 12h6m24-12h6m-6 12h6M19 20l-4 4 4 4m10-8 4 4-4 4m-3-11-4 14"/></svg><span>BMG</span></div>
+ {securityNodes.map((node,i)=><button type="button" key={node.name} className="scene-node" style={{left:node.x+'%',top:node.y+'%'}} aria-pressed={selected===i} onClick={()=>setSelected(i)}><span>0{i+1}</span><strong>{node.name}</strong></button>)}
+ </div>
+ <div className="scene-detail" aria-live="polite"><AnimatePresence mode="wait" initial={false}><motion.div key={selected} initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-5}} transition={{duration:.18}}><strong>{securityNodes[selected].title}</strong><p>{securityNodes[selected].description}</p></motion.div></AnimatePresence><small>Select a node to explore · illustrative network</small></div>
+ </motion.div>
+}
 function App(){
  const [theme,setTheme]=useState(()=>{try{const value=localStorage.getItem('bmg-theme');return ['dark','light','system'].includes(value)?value:'system'}catch{return 'system'}});
  const [resolvedTheme,setResolvedTheme]=useState(()=>document.documentElement.dataset.theme==='light'?'light':'dark');
@@ -163,7 +188,7 @@ function App(){
  <a href="#main" className="skip">Skip to content</a>
  <header className="header"><div className="header-inner"><a href="#home" className="wordmark" aria-label="Bijoy Mathew George home">bijoy<span>.</span><small> / portfolio</small></a><nav id="site-nav" className={menu?'open':''} aria-label="Main navigation">{navigation.map(([id,label])=><a key={id} href={'#'+id} aria-current={active===id?'location':undefined} onClick={()=>setMenu(false)}>{label}</a>)}</nav><div className="header-actions"><ThemeToggle theme={theme} setTheme={setTheme}/><button className="menu" aria-controls="site-nav" aria-expanded={menu} onClick={()=>setMenu(v=>!v)}>{menu?'Close':'Menu'}</button></div></div><motion.div className="progress" style={{scaleX:scrollYProgress}}/></header>
  <main id="main" className="container">
- <section id="home" className="hero"><div className="hero-copy"><motion.div className="kicker" initial={{opacity:0}} animate={{opacity:1}}>CYBERSECURITY / COMPUTER SCIENCE</motion.div><motion.h1 initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{duration:.55}}>Bijoy Mathew<br/>George<span>.</span></motion.h1><motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{delay:.12,duration:.5}}><p className="hero-role">Cybersecurity enthusiast & CSE graduate.</p><p className="hero-description">Exploring offensive security, security monitoring and the engineering behind resilient systems.</p><div className="buttons"><a className="button primary" href="#projects">Explore my work <span>↓</span></a><a className="button secondary" href="/resume.pdf" target="_blank" rel="noreferrer">View résumé ↗</a></div><div className="socials"><External href={github}>GitHub</External><External href={linkedin}>LinkedIn</External><External href={thm}>TryHackMe</External></div></motion.div></div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="orbit orbit-c"/><div className="art-center"><svg viewBox="0 0 100 110" fill="none"><path d="M50 6 91 23v34c0 22-22 39-41 47C31 96 9 79 9 57V23L50 6Z" stroke="currentColor" strokeWidth="1.5"/><path d="m32 54 12 12 25-27" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg></div><span className="art-caption">INTEGRITY / RESILIENCE</span><span className="art-coordinate">01 — SECURITY</span></div></section>
+ <section id="home" className="hero"><div className="hero-copy"><motion.div className="kicker" initial={{opacity:0}} animate={{opacity:1}}>CYBERSECURITY / COMPUTER SCIENCE</motion.div><motion.h1 initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{duration:.55}}>Bijoy Mathew<br/>George<span>.</span></motion.h1><motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{delay:.12,duration:.5}}><p className="hero-role">Cybersecurity enthusiast & CSE graduate.</p><p className="hero-description">Exploring offensive security, security monitoring and the engineering behind resilient systems.</p><div className="buttons"><a className="button primary" href="#projects">Explore my work <span>↓</span></a><a className="button secondary" href="/resume.pdf" target="_blank" rel="noreferrer">View résumé ↗</a></div><div className="socials"><External href={github}>GitHub</External><External href={linkedin}>LinkedIn</External><External href={thm}>TryHackMe</External></div></motion.div></div><SecurityScene/></section>
  <section className="terminal-section" aria-label="Interactive portfolio terminal"><Shell/></section>
  <Section id="about" num="01" title="About me"><div className="about-copy"><p className="lead">I approach cybersecurity from both sides: understanding how applications and systems can fail, and how they can be protected.</p><p>I'm a Computer Science and Engineering graduate with hands-on training in penetration testing, networking, Linux and security fundamentals. My interests include VAPT, SOC operations, Active Directory security and mobile application security. I enjoy building practical tools and working in controlled security labs.</p><div className="facts"><div><strong>7.58 / 10</strong><span>B.Tech CGPA</span></div><div><strong>2026</strong><span>Graduation year</span></div><div><strong>5 months</strong><span>Cybersecurity training</span></div></div></div></Section>
  <Section id="skills" num="02" title="Skills & interests" description="Areas of practical learning and the tools I work with."><div className="skills-grid">{skills.map((s,i)=><motion.article className="skill" key={s.title} initial={{opacity:0,y:10}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.15}} transition={{delay:(i%2)*.07}}><span className="skill-index">0{i+1}</span><h3>{s.title}</h3><p>{s.desc}</p><div className="tags">{s.tools.map(t=><span key={t}>{t}</span>)}</div></motion.article>)}</div></Section>
