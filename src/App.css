@@ -266,19 +266,19 @@ nav a[aria-current=location] { text-decoration: underline; text-decoration-color
 .site { position: relative; isolation: isolate; }
 .cyber-rain {
  position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
- opacity: .21; transition: opacity .65s ease; 
- mask-image: linear-gradient(90deg,#000 0%,#0009 18%,#0004 40%,#0004 60%,#0009 82%,#000 100%);
+ opacity: .72; transition: opacity .65s ease;
+ mask-image: linear-gradient(90deg,#000 0%,#000d 18%,#0007 40%,#0007 60%,#000d 82%,#000 100%);
 }
-.cyber-rain canvas { display: block; width: 100%; height: 100%; filter: brightness(0) saturate(100%) invert(87%) sepia(28%) saturate(550%) hue-rotate(90deg); transition: filter .65s ease; }
-:root[data-theme=light] .cyber-rain { opacity: .15; }
-:root[data-theme=light] .cyber-rain canvas { filter: brightness(0) saturate(100%) invert(30%) sepia(34%) saturate(1100%) hue-rotate(95deg); }
+.cyber-rain canvas { display: block; width: 100%; height: 100%; filter: grayscale(1) sepia(1) saturate(3.5) hue-rotate(75deg) brightness(.95) drop-shadow(0 0 3px #40ff86); transition: filter .65s ease; }
+:root[data-theme=light] .cyber-rain { opacity: .58; }
+:root[data-theme=light] .cyber-rain canvas { filter: grayscale(1) sepia(1) saturate(3) hue-rotate(78deg) brightness(.39); }
 :root { transition: background-color .45s ease, color .45s ease; }
 p,.kicker,.meta,.section-label>span,.skill-index,.credential-index,.project-metric,.facts strong,.wordmark span,.hero h1 span,.art-center { transition: color .45s ease; }
 .header,.button,.menu,.theme-toggle,.project-visual,.lab-feature,.shell-output,.shell input,.tags span,.filters button { transition: background-color .45s ease,border-color .45s ease,color .45s ease,transform .2s ease; }
 .section,.skill,.project,.timeline article,.credentials>div,.facts>div,.lab-list>a,.footer { transition: border-color .45s ease; }
 @media(max-width: 600px) {
- .cyber-rain { opacity: .13; mask-image: linear-gradient(90deg,#000 0%,#0005 22%,#0004 50%,#0005 78%,#000 100%); }
- :root[data-theme=light] .cyber-rain { opacity: .10; }
+ .cyber-rain { opacity: .57; mask-image: linear-gradient(90deg,#000 0%,#0009 22%,#0007 50%,#0009 78%,#000 100%); }
+ :root[data-theme=light] .cyber-rain { opacity: .48; }
 }
 @media(prefers-reduced-motion:reduce) {
  .cyber-rain { display: none; }
