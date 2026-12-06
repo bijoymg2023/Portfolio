@@ -23,7 +23,7 @@ const training=[
  ['Jun 2025','Industrial Training — Networking','SCOPE INDIA & Suffix E Solutions','CCNA concepts, subnetting, VLANs, routing and network troubleshooting.']
 ];
 const credentials=['Google Cybersecurity Professional Certificate — Coursera','Tata Cybersecurity Security Analyst Job Simulation — Forage','Mastercard Cybersecurity Job Simulation — Forage','Ethical Hacking Workshop — RedTeam Hacker Academy'];
-const navigation=[['about','About'],['skills','Skills'],['projects','Projects'],['labs','Labs'],['experience','Experience'],['contact','Contact']];
+const navigation=[['about','About'],['skills','Skills'],['projects','Projects'],['labs','Labs'],['experience','Experience'],['certifications','Certifications'],['contact','Contact']];
 function External({href,children,className}){return <a className={className} href={href} target="_blank" rel="noreferrer">{children} <span aria-hidden="true">↗</span></a>}
 function Section({id,num,title,description,children}){
  return <section id={id} className="section"><motion.div className="section-label" initial={{opacity:0,y:8}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.2}}><span>{num} /</span><h2>{title}</h2>{description&&<p>{description}</p>}</motion.div><div className="section-content">{children}</div></section>
