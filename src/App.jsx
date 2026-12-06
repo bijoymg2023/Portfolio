@@ -10,7 +10,6 @@ const projects=[
  {name:'Kryptify',type:'Security engineering',category:'Security',description:'A browser-based file integrity monitor that establishes SHA-256 baselines and detects file modifications without uploading file contents.',stack:['JavaScript','Web Crypto','SHA-256'],repo:'kryptify',image:'kryptify.png',metric:'Local-only processing'},
  {name:'RESOFLY',type:'Embedded systems / IoT',category:'Engineering',description:'A Raspberry Pi thermal search-and-rescue system with real-time alerts and a geospatial operator dashboard.',stack:['Raspberry Pi','IoT','PWA'],repo:'RESOFLY',image:'resofly.png',metric:'85% detection in simulated trials · 400–500 ms dashboard latency'},
  {name:'Rosetta Code',type:'AI-assisted development',category:'Engineering',description:'A web application that translates Python and Java code using the Gemini API.',stack:['Node.js','Express','Gemini'],repo:'Rosetta-Code',image:'Rosetta_Code.png',metric:'Python ↔ Java'},
- {name:'Expense Tracker',type:'Secure web development',category:'Security',description:'A multi-user application using bcrypt authentication, session management and a normalized MySQL database.',stack:['Python','Flask','MySQL'],metric:'bcrypt authentication'}
 ];
 const skills=[
  {title:'Offensive security',desc:'Web and network penetration testing, vulnerability assessment and reporting.',tools:['Burp Suite','Nmap','Metasploit','SQLmap','Gobuster','Hydra','John the Ripper']},
@@ -37,7 +36,7 @@ function Shell(){
  const [lines,setLines]=useState(['Type help to explore this local portfolio shell.']);
  const [input,setInput]=useState('');
  const log=useRef(null);
- const responses={help:'Commands: whoami, skills, projects, labs, contact, clear',whoami:'Bijoy Mathew George | B.Tech CSE | Cybersecurity enthusiast',skills:'VAPT / SOC / Active Directory / Mobile security',projects:'Kryptify / RESOFLY / Rosetta Code / Expense Tracker',labs:'TryHackMe / Hack The Box / PortSwigger / VulnHub / DIVA',contact:'github.com/bijoymg2023 | linkedin.com/in/bijoymg03'};
+ const responses={help:'Commands: whoami, skills, projects, labs, contact, clear',whoami:'Bijoy Mathew George | B.Tech CSE | Cybersecurity enthusiast',skills:'VAPT / SOC / Active Directory / Mobile security',projects:'Kryptify / RESOFLY / Rosetta Code',labs:'TryHackMe / Hack The Box / PortSwigger / VulnHub / DIVA',contact:'github.com/bijoymg2023 | linkedin.com/in/bijoymg03'};
  useEffect(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight},[lines]);
  function run(e){e.preventDefault();const cmd=input.trim().toLowerCase();if(!cmd)return;setInput('');if(cmd==='clear'){setLines([]);return}setLines(old=>[...old,'$ '+cmd,Object.hasOwn(responses,cmd)?responses[cmd]:'Unknown command. Try help.'].slice(-16))}
  return <details className="shell"><summary>Explore interactive terminal <span>+</span></summary><div className="shell-output" role="log" aria-live="polite" ref={log}>{lines.map((line,i)=><div key={i}>{line}</div>)}</div><form onSubmit={run}><label htmlFor="command">$</label><input id="command" value={input} onChange={e=>setInput(e.target.value)} placeholder="help" autoComplete="off" spellCheck={false}/><button type="submit">Run ↵</button></form></details>
