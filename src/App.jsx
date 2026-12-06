@@ -28,7 +28,7 @@ function Section({id,num,title,description,children}){
  return <section id={id} className="section"><motion.div className="section-label" initial={{opacity:0,y:8}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.2}}><span>{num} /</span><h2>{title}</h2>{description&&<p>{description}</p>}</motion.div><div className="section-content">{children}</div></section>
 }
 function TryHackMeStats(){
- const [data,setData]=useState(null);
+ const [data,setData]=useState(()=>{try{const cached=JSON.parse(localStorage.getItem('bmg-thm-stats-v1')||'null');if(cached?.stats&&cached.updatedAt)return cached}catch{/* storage unavailable */}return null});
  const [state,setState]=useState('loading');
  const [attempt,setAttempt]=useState(0);
  useEffect(()=>{
@@ -51,13 +51,14 @@ function TryHackMeStats(){
   const timer=setInterval(refresh,15*60*1000);
   return()=>{active=false;controller.abort();clearInterval(timer)};
  },[attempt]);
- const stats=data?.stats||{};
- const fields=[['rooms','Rooms completed','01'],['rank','Global rank','02'],['percentile','Worldwide percentile','03'],['points','Total points','04'],['badges','Badges earned','05'],['level','Level','06'],['streak','Current streak','07'],['league','League','08']];
+ const stats=data?.stats||{rooms:41,percentile:15,streak:2};
+ const snapshot=!data;
+ const fields=[['rooms','Rooms completed','01'],['rank','Global rank','02'],['percentile','Worldwide percentile','03'],['points','Total points','04'],['badges','Badges earned','05'],['level','Level','06'],['streak',snapshot?'Recorded streak':'Current streak','07'],['league','League','08']];
  const format=(key,value)=>value==null?'—':key==='rank'?'#'+value.toLocaleString():key==='percentile'?'Top '+value+'%':key==='streak'?value+' days':key==='league'?String(value).replace(/^./,c=>c.toUpperCase()):typeof value==='number'?value.toLocaleString():String(value);
  return <div className="thm-native">
- <div className="thm-native-header"><span className="meta">PROFILE TELEMETRY / @bijoymathewg</span><span className="thm-sync" data-state={state}><i/>{state==='ready'?'Synced':state==='loading'?'Connecting':data?'Cached':'Unavailable'}</span></div>
- <div className="thm-native-grid" aria-busy={state==='loading'}>{fields.filter(([key])=>stats[key]!=null||['rooms','rank','percentile','points','badges','level'].includes(key)).map(([key,label,id])=><div className="thm-stat" key={key}><span className="thm-stat-id">{id} /</span><strong>{format(key,stats[key])}</strong><span>{label}</span></div>)}</div>
- <div className="thm-native-footer"><div aria-live="polite"><p>{state==='unavailable'?(data?'Showing last successful sync. TryHackMe is currently unavailable.':'TryHackMe statistics are temporarily unavailable.'):state==='loading'?'Retrieving public profile statistics…':'Automatically refreshed from the public profile.'}</p>{data?.updatedAt&&<small>Last synced: {new Date(data.updatedAt).toLocaleString()}</small>}</div><button type="button" onClick={()=>{setState('loading');setAttempt(n=>n+1)}} disabled={state==='loading'}>Refresh ↻</button></div>
+ <div className="thm-native-header"><span className="meta">PROFILE TELEMETRY / @bijoymathewg</span><span className="thm-sync" data-state={state}><i/>{state==='ready'?'Synced':state==='loading'?'Connecting':data?'Cached':'Snapshot'}</span></div>
+ <div className="thm-native-grid" aria-busy={state==='loading'}>{fields.filter(([key])=>stats[key]!=null).map(([key,label,id])=><div className="thm-stat" key={key}><span className="thm-stat-id">{id} /</span><strong>{format(key,stats[key])}</strong><span>{label}</span></div>)}</div>
+ <div className="thm-native-footer"><div aria-live="polite"><p>{state==='unavailable'?(data?'Showing last successful sync. TryHackMe is currently unavailable.':'Live sync unavailable. Showing the last manually recorded profile snapshot (7 Dec 2026).'):state==='loading'?(snapshot?'Showing recorded snapshot while retrieving live statistics…':'Retrieving public profile statistics…'):'Automatically refreshed from the public profile.'}</p>{data?.updatedAt&&<small>Last synced: {new Date(data.updatedAt).toLocaleString()}</small>}</div><button type="button" onClick={()=>{setState('loading');setAttempt(n=>n+1)}} disabled={state==='loading'}>Refresh ↻</button></div>
  <External className="thm-profile-link" href={thm}>View full TryHackMe profile</External>
  </div>
 }
