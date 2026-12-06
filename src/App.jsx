@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { AnimatePresence } from 'framer-motion';
+import { Analytics } from '@vercel/analytics/react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import About from './components/About';
@@ -47,6 +48,7 @@ function App() {
         <Contact />
       </main>
       <ScrollToTop />
+      <Analytics />
     </div>
   );
 }
