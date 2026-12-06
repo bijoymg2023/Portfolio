@@ -148,99 +148,87 @@ function CyberRain(){
  },[]);
  return <div className="cyber-rain" aria-hidden="true"><canvas ref={canvas}/></div>
 }
+// A lightweight, orthographically projected globe. Connections are illustrative.
+const globeLand=[
+[[-168,66],[-145,72],[-125,71],[-100,74],[-78,72],[-60,58],[-53,48],[-66,44],[-76,35],[-80,25],[-91,18],[-106,23],[-118,33],[-125,48],[-140,58],[-160,59]],
+[[-97,18],[-87,20],[-82,10],[-77,8],[-80,5],[-85,11],[-91,15]],
+[[-81,10],[-63,12],[-49,4],[-35,-7],[-40,-22],[-54,-34],[-67,-55],[-75,-45],[-73,-25],[-81,-5]],
+[[-53,59],[-45,61],[-20,72],[-24,82],[-53,84],[-72,77],[-65,66]],
+[[-11,36],[-10,44],[0,51],[9,55],[5,61],[19,71],[31,70],[40,62],[55,68],[80,75],[105,77],[130,72],[160,68],[180,66],[166,54],[147,45],[140,36],[124,26],[110,21],[106,8],[99,6],[98,21],[85,24],[78,8],[70,20],[61,25],[51,29],[44,38],[33,42],[28,36],[16,38],[4,43]],
+[[-17,36],[9,37],[32,31],[43,12],[51,11],[42,-12],[34,-28],[19,-35],[9,-28],[1,-13],[-10,5],[-17,15]],
+[[35,31],[47,30],[58,23],[51,13],[43,13]],
+[[96,5],[105,6],[119,-3],[132,-4],[141,-9],[124,-10],[110,-7]],
+[[113,-22],[115,-34],[132,-39],[151,-34],[154,-24],[145,-11],[129,-13]],
+[[137,34],[143,44],[146,43],[142,35]],[[48,-13],[50,-18],[44,-26],[43,-19]],
+[[166,-34],[177,-37],[172,-47],[166,-45]],[[-180,-72],[-120,-74],[-60,-68],[0,-72],[60,-69],[120,-73],[180,-72],[180,-89],[-180,-89]]
+];
+const globeCities=[
+ {name:'New York',lon:-74,lat:40.7},{name:'London',lon:-.12,lat:51.5},{name:'Frankfurt',lon:8.68,lat:50.1},{name:'Dubai',lon:55.27,lat:25.2},{name:'Mumbai',lon:72.88,lat:19.1},{name:'Singapore',lon:103.82,lat:1.35},{name:'Tokyo',lon:139.69,lat:35.68},{name:'Sydney',lon:151.21,lat:-33.87},{name:'San Francisco',lon:-122.42,lat:37.77},{name:'São Paulo',lon:-46.63,lat:-23.55}
+];
+const globeRoutes=[[0,1],[1,2],[1,3],[2,4],[3,4],[4,5],[5,6],[5,7],[6,8],[8,0],[0,9],[9,1]];
 function SecurityScene(){
  const canvas=useRef(null);
- const field=useRef({x:0,y:0,active:false,pressed:false,pulse:0,strength:.68});
- const [strength,setStrength]=useState(68);
+ const settings=useRef({rotate:true,lon:55,lat:12,drag:null,zoom:1,selected:-1,hover:-1});
+ const [auto,setAuto]=useState(true);
+ const [zoom,setZoom]=useState(1);
+ const [selected,setSelected]=useState(-1);
+ const screen=useRef([]);
  useEffect(()=>{
-  const el=canvas.current, ctx=el.getContext('2d');
-  if(!ctx)return;
-  let width=0,height=0,frame=0,last=0,clock=0,mx=0,my=0,force=0;
+  const el=canvas.current,ctx=el.getContext('2d');if(!ctx)return;
+  const rad=Math.PI/180;
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-  const points=Array.from({length:58},(_,i)=>{
-   const z=1-2*(i+.5)/58, a=i*2.3999632297, r=Math.sqrt(1-z*z);
-   return [r*Math.cos(a),r*Math.sin(a),z,i];
-  });
-  function resize(){
-   const rect=el.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
-   width=rect.width;height=rect.height;el.width=Math.max(1,Math.round(width*dpr));el.height=Math.max(1,Math.round(height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);
-  }
+  function vector(lon,lat){const a=lon*rad,b=lat*rad;return [Math.cos(b)*Math.cos(a),Math.sin(b),Math.cos(b)*Math.sin(a)]}
+  function inside(x,y,poly){let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])hit=!hit}return hit}
+  const dots=[];for(let lat=-78;lat<=78;lat+=2.5){const step=2.5/Math.max(.25,Math.cos(lat*rad));for(let lon=-180;lon<180;lon+=step){if(globeLand.some(p=>inside(lon,lat,p)))dots.push(vector(lon,lat))}}
+  const cities=globeCities.map(c=>vector(c.lon,c.lat));
+  const routes=globeRoutes.map(([a,b])=>{const u=cities[a],v=cities[b],omega=Math.acos(Math.max(-1,Math.min(1,u.reduce((s,x,i)=>s+x*v[i],0)))),sin=Math.sin(omega);return Array.from({length:65},(_,i)=>{const t=i/64,k=1+.17*Math.sin(Math.PI*t);return u.map((x,j)=>k*(x*Math.sin((1-t)*omega)+v[j]*Math.sin(t*omega))/sin)})});
+  let w=0,h=0,frame=0,last=0,time=0;
+  function resize(){const r=el.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);w=r.width;h=r.height;el.width=Math.max(1,Math.round(w*dpr));el.height=Math.max(1,Math.round(h*dpr));ctx.setTransform(dpr,0,0,dpr,0,0)}
   const observer=new ResizeObserver(resize);observer.observe(el);resize();
   function draw(now){
    const dt=Math.min(.05,(now-(last||now))/1000);last=now;
-   if(!reduced.matches)clock+=dt;
-   const f=field.current, ease=1-Math.exp(-dt*9);
-   mx+=(f.x-mx)*ease;my+=(f.y-my)*ease;
-   force+=((f.active?f.strength*(f.pressed?1.55:1):0)-force)*ease;
-   f.pulse*=Math.exp(-dt*2.7);
-   ctx.clearRect(0,0,width,height);
-   const cx=width/2,cy=height/2,R=Math.min(width,height)*.255;
-   if(R<1){frame=requestAnimationFrame(draw);return}
-   const color=getComputedStyle(el).color;
-   const angle=clock*.17;
-   const body=ctx.createRadialGradient(cx+mx*R*.18-R*.38,cy+my*R*.18-R*.48,R*.02,cx,cy,R*1.16);
-   body.addColorStop(0,'#f4fff9');body.addColorStop(.08,'#b1c6be');body.addColorStop(.23,'#394b45');body.addColorStop(.48,'#101b19');body.addColorStop(.67,'#273b33');body.addColorStop(.79,'#879f91');body.addColorStop(.88,'#1b2c26');body.addColorStop(1,'#080f0d');
-   const spikes=points.map(([x,y,z,i])=>{
-    const X=x*Math.cos(angle)+z*Math.sin(angle),Z=z*Math.cos(angle)-x*Math.sin(angle);
-    const dx=mx-X,dy=my-y, influence=Math.exp(-(dx*dx+dy*dy)*2.5)*force;
-    const length=R*(.20+.16*Math.sin(i*2.3+clock*1.7)**2+influence*.86+f.pulse*.42);
-    return {x:X,y,z:Z,length,i};
-   }).sort((a,b)=>a.z-b.z);
-   function spike(p){
-    const x=p.x,y=p.y,z=p.z, mag=Math.hypot(x,y);
-    if(mag<.045)return;
-    const ux=x/mag,uy=y/mag, nx=-uy,ny=ux;
-    const root=R*(.91+Math.max(0,z)*.04), spread=R*(.10+.045*Math.max(0,z));
-    const bx=cx+x*root,by=cy+y*root;
-    const lean=force*.13,tx=cx+x*(R+p.length)+mx*p.length*lean,ty=cy+y*(R+p.length)+my*p.length*lean;
-    const g=ctx.createLinearGradient(bx+nx*spread,by+ny*spread,bx-nx*spread,by-ny*spread);
-    g.addColorStop(0,'#0a1512');g.addColorStop(.24,'#3a5147');g.addColorStop(.43,'#bed8ca');g.addColorStop(.53,'#6d8b7c');g.addColorStop(.72,'#21352c');g.addColorStop(1,'#080e0c');
-    ctx.beginPath();ctx.moveTo(bx+nx*spread,by+ny*spread);
-    ctx.bezierCurveTo(bx+nx*spread*.3+ux*p.length*.3,by+ny*spread*.3+uy*p.length*.3,tx+nx*spread*.08,ty+ny*spread*.08,tx,ty);
-    ctx.bezierCurveTo(tx-nx*spread*.08,ty-ny*spread*.08,bx-nx*spread*.28+ux*p.length*.3,by-ny*spread*.28+uy*p.length*.3,bx-nx*spread,by-ny*spread);
-    ctx.closePath();ctx.fillStyle=g;ctx.fill();
-    ctx.strokeStyle='rgba(160,224,192,.22)';ctx.lineWidth=.6;ctx.stroke();
-   }
-   const halo=ctx.createRadialGradient(cx,cy,R*.4,cx,cy,R*1.95);
-   halo.addColorStop(0,'rgba(83,174,132,.16)');halo.addColorStop(1,'rgba(83,174,132,0)');
-   ctx.fillStyle=halo;ctx.fillRect(0,0,width,height);
-   spikes.filter(p=>p.z<0).forEach(spike);
-   ctx.beginPath();
-   for(let i=0;i<=180;i++){
-    const a=i/180*Math.PI*2;
-    const ripple=1+.028*Math.sin(a*7+clock*1.8)+.025*Math.cos(a*11-clock)+force*.10*Math.exp(-((Math.cos(a)-mx)**2+(Math.sin(a)-my)**2)*2.8);
-    const x=cx+Math.cos(a)*R*ripple,y=cy+Math.sin(a)*R*ripple;
-    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-   }
-   ctx.closePath();ctx.fillStyle=body;ctx.fill();
-   spikes.filter(p=>p.z>=0).forEach(spike);
-   ctx.save();ctx.globalAlpha=.20+force*.20;ctx.strokeStyle=color;ctx.lineWidth=.65;
-   for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(cx,cy+R*1.58,R*(.75+i*.24),R*(.12+i*.055),0,0,Math.PI*2);ctx.stroke()}
+   const s=settings.current;if(!reduced.matches){time+=dt;if(s.rotate&&!s.drag)s.lon+=dt*7}
+   const cx=w/2,cy=h/2,R=Math.min(w,h)*.365*s.zoom;if(R<1){frame=requestAnimationFrame(draw);return}
+   const a=s.lon*rad,b=s.lat*rad,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
+   function project(v){const [x,y,z]=v,depth=x*ca+z*sa;return {x:cx+R*(z*ca-x*sa),y:cy-R*(y*cb-depth*sb),z:depth*cb+y*sb}}
+   const light=document.documentElement.dataset.theme==='light';
+   const color=light?'35,103,71':'166,230,197';
+   const rgba=(alpha)=>'rgba('+color+','+alpha+')';
+   ctx.clearRect(0,0,w,h);
+   const glow=ctx.createRadialGradient(cx,cy,R*.75,cx,cy,R*1.36);glow.addColorStop(0,rgba(.11));glow.addColorStop(1,rgba(0));ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+   ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.clip();
+   const fill=ctx.createRadialGradient(cx-R*.36,cy-R*.4,0,cx,cy,R*1.12);fill.addColorStop(0,light?'#f2f8f0':'#182b24');fill.addColorStop(1,light?'#dce8df':'#0b1513');ctx.fillStyle=fill;ctx.fillRect(cx-R,cy-R,R*2,R*2);
+   function gridLine(coords){ctx.beginPath();let active=false;for(const v of coords){const p=project(v);if(p.z>=0){if(active)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);active=true}else active=false}ctx.stroke()}
+   ctx.strokeStyle=rgba(.15);ctx.lineWidth=.65;
+   for(let lat=-60;lat<=60;lat+=30)gridLine(Array.from({length:121},(_,i)=>vector(i*3-180,lat)));
+   for(let lon=-180;lon<180;lon+=30)gridLine(Array.from({length:61},(_,i)=>vector(lon,i*3-90)));
+   for(const v of dots){const p=project(v);if(p.z<=0)continue;ctx.fillStyle=rgba(.30+p.z*.55);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.65,R*.009)*( .6+.4*p.z),0,Math.PI*2);ctx.fill()}
    ctx.restore();
-   if(f.active){
-    const px=cx+mx*R*1.8,py=cy+my*R*1.8;
-    ctx.save();ctx.strokeStyle=color;ctx.globalAlpha=.55;ctx.lineWidth=.8;
-    ctx.beginPath();ctx.arc(px,py,9+force*5,0,Math.PI*2);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(px-17,py);ctx.lineTo(px-12,py);ctx.moveTo(px+12,py);ctx.lineTo(px+17,py);ctx.moveTo(px,py-17);ctx.lineTo(px,py-12);ctx.moveTo(px,py+12);ctx.lineTo(px,py+17);ctx.stroke();ctx.restore();
-   }
-   frame=requestAnimationFrame(draw);
+   ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.strokeStyle=rgba(.65);ctx.lineWidth=1;ctx.stroke();
+   routes.forEach((route,i)=>{
+    const projected=route.map(project);ctx.beginPath();let active=false;
+    for(const p of projected){if(p.z>0||Math.hypot(p.x-cx,p.y-cy)>R+1){if(active)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);active=true}else active=false}
+    ctx.strokeStyle=rgba(.34);ctx.lineWidth=1;ctx.stroke();
+    const index=Math.floor(((time*.31+i*.137)%1)*64),p=projected[index];if(p.z>0||Math.hypot(p.x-cx,p.y-cy)>R+1){ctx.beginPath();ctx.arc(p.x,p.y,2.2,0,Math.PI*2);ctx.fillStyle=rgba(.95);ctx.shadowColor=rgba(.8);ctx.shadowBlur=9;ctx.fill();ctx.shadowBlur=0}
+   });
+   screen.current=cities.map((v,i)=>{const p=project(v);if(p.z<=0)return null;const active=s.selected===i||s.hover===i;ctx.beginPath();ctx.arc(p.x,p.y,active?5:3,0,Math.PI*2);ctx.fillStyle=rgba(1);ctx.fill();ctx.beginPath();ctx.arc(p.x,p.y,active?10:6+Math.sin(time*2+i)*2,0,Math.PI*2);ctx.strokeStyle=rgba(active?.85:.35);ctx.stroke();if(active){ctx.font='11px monospace';ctx.fillStyle=light?'#17452d':'#e2ffed';ctx.textAlign=p.x>cx?'right':'left';ctx.fillText(globeCities[i].name,p.x+(p.x>cx?-12:12),p.y-10)}return p});
+   frame=requestAnimationFrame(draw)
   }
   frame=requestAnimationFrame(draw);
   return()=>{cancelAnimationFrame(frame);observer.disconnect()};
  },[]);
- function move(e){
-  const rect=e.currentTarget.getBoundingClientRect();
-  field.current.x=Math.max(-1,Math.min(1,(e.clientX-rect.left-rect.width/2)/(Math.min(rect.width,rect.height)*.46)));
-  field.current.y=Math.max(-1,Math.min(1,(e.clientY-rect.top-rect.height/2)/(Math.min(rect.width,rect.height)*.46)));
-  field.current.active=true;
- }
- function release(){field.current.pressed=false;field.current.active=false}
- function pulse(){field.current.pulse=1}
- return <motion.div className="ferro-scene" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}}>
-  <div className="ferro-top"><span>FIELD STUDY / 01</span><span>FERROFLUID</span></div>
-  <canvas className="ferro-canvas" ref={canvas} aria-label="Interactive metallic ferrofluid sculpture. Move or drag to deform the surface, or use the controls below." onPointerMove={move} onPointerDown={e=>{move(e);field.current.pressed=true;pulse();e.currentTarget.setPointerCapture(e.pointerId)}} onPointerUp={release} onPointerCancel={release} onPointerLeave={release}/>
-  <div className="ferro-controls"><div><label htmlFor="field-strength">Magnetic field <span>{strength}%</span></label><input id="field-strength" type="range" min="0" max="100" value={strength} onChange={e=>{const v=Number(e.target.value);setStrength(v);field.current.strength=v/100;field.current.active=true;field.current.x=.65;field.current.y=-.45}}/></div><button type="button" onClick={pulse}>Pulse ↗</button></div>
-  <p className="ferro-caption">Move to attract · Press and drag to amplify</p>
+ function nearest(e){const r=e.currentTarget.getBoundingClientRect();let best=-1,d=17;screen.current.forEach((p,i)=>{if(p){const n=Math.hypot(p.x-(e.clientX-r.left),p.y-(e.clientY-r.top));if(n<d){d=n;best=i}}});return best}
+ function move(e){const s=settings.current;if(s.drag){const dx=e.clientX-s.drag.x,dy=e.clientY-s.drag.y;s.lon-=dx*.55;s.lat=Math.max(-75,Math.min(75,s.lat+dy*.45));s.drag.x=e.clientX;s.drag.y=e.clientY;s.drag.distance+=Math.hypot(dx,dy)}else{s.hover=nearest(e);e.currentTarget.style.cursor=s.hover>=0?'pointer':'grab'}}
+ function choose(i){settings.current.selected=i;setSelected(i)}
+ function end(e){const s=settings.current;if(s.drag&&s.drag.distance<6)choose(nearest(e));s.drag=null}
+ function changeZoom(v){settings.current.zoom=v;setZoom(v)}
+ function toggle(){settings.current.rotate=!auto;setAuto(!auto)}
+ return <motion.div className="globe-scene" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}}>
+ <div className="globe-top"><span>GLOBAL / NETWORK</span><span>● SIMULATION</span></div>
+ <canvas ref={canvas} className="globe-canvas" aria-label="Interactive three-dimensional network globe. Drag to rotate and select a city, or use the accessible city selector." onPointerDown={e=>{settings.current.drag={x:e.clientX,y:e.clientY,distance:0};e.currentTarget.setPointerCapture(e.pointerId)}} onPointerMove={move} onPointerUp={end} onPointerCancel={()=>{settings.current.drag=null}} onPointerLeave={()=>{settings.current.hover=-1}}/>
+ <div className="globe-toolbar"><button type="button" onClick={toggle} aria-pressed={auto}>{auto?'Pause':'Rotate'}</button><button type="button" aria-label="Zoom out" disabled={zoom<=.75} onClick={()=>changeZoom(Math.max(.75,zoom-.1))}>−</button><button type="button" aria-label="Zoom in" disabled={zoom>=1.15} onClick={()=>changeZoom(Math.min(1.15,zoom+.1))}>+</button><button type="button" onClick={()=>{settings.current.lon=55;settings.current.lat=12;changeZoom(1);choose(-1)}}>Reset</button></div>
+ <div className="globe-footer"><label htmlFor="globe-city">Explore a hub</label><select id="globe-city" value={selected} onChange={e=>{const i=Number(e.target.value);choose(i);if(i>=0){settings.current.lon=globeCities[i].lon;settings.current.lat=globeCities[i].lat;settings.current.rotate=false;setAuto(false)}}}><option value="-1">Select city</option>{globeCities.map((c,i)=><option key={c.name} value={i}>{c.name}</option>)}</select></div>
+ <p className="globe-caption">Drag to rotate · Select a hub · Illustrative connections</p>
  </motion.div>
 }
 function App(){
