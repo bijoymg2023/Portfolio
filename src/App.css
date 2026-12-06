@@ -291,3 +291,49 @@ p,.kicker,.meta,.section-label>span,.skill-index,.credential-index,.project-metr
 @media(max-width: 600px) {
  :root:not([data-theme=light]) .cyber-rain { opacity: .63; }
 }
+
+/* A single, theme-aware training profile and full-width expandable terminal. */
+.thm-feature { grid-template-columns: minmax(0,1fr); gap: 18px; padding: clamp(18px,3vw,28px); }
+.thm-intro h3 { font-size: 28px; }
+.thm-widget { display: grid; justify-items: start; gap: 12px; width: 100%; }
+.badge-embed { width: 100%; min-width: 0; max-width: 100%; overflow: auto; }
+.badge-embed:empty { display: none; }
+.badge-embed iframe,.badge-embed img { max-width: 100%; display: block; border: 0; border-radius: 6px; }
+.badge-status { font: 12px/1.5 var(--mono); color: var(--muted); }
+.thm-widget .thm-profile-link { margin-top: 0; color: var(--accent); border: var(--line-width) solid var(--line); border-radius: 6px; padding: 11px 15px; transition: border-color .2s,background .2s; }
+.thm-widget .thm-profile-link:hover { border-color: var(--accent); background: var(--art); }
+.terminal-section { padding-bottom: clamp(42px,6vw,80px); }
+.terminal-window { margin: 0; border-radius: 12px; background: var(--surface); border-color: var(--line); transition: border-color .35s, background-color .45s, box-shadow .35s; }
+.terminal-window[data-open=true] { border-color: var(--accent); box-shadow: 0 10px 32px color-mix(in srgb,var(--accent) 10%,transparent); }
+.shell .terminal-toggle { width: 100%; min-height: 72px; border: 0; border-radius: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px clamp(14px,3vw,24px); background: transparent; color: var(--ink); text-align: left; }
+.terminal-title,.terminal-toggle-end { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.terminal-title>span:last-child { display: grid; gap: 5px; }
+.terminal-title strong { font-size: 15px; font-weight: 600; }
+.terminal-title small { font: 11px var(--mono); color: var(--muted); }
+.terminal-symbol { font: 600 20px var(--mono); color: var(--accent); border: var(--line-width) solid var(--line); border-radius: 7px; width: 42px; height: 42px; display: grid; place-items: center; flex-shrink: 0; }
+.terminal-toggle-end { font: 12px var(--mono); color: var(--accent); flex-shrink: 0; }
+.terminal-chevron { font: 24px/1 sans-serif; transition: transform .45s cubic-bezier(.22,1,.36,1); }
+.terminal-window[data-open=true] .terminal-chevron { transform: rotate(180deg); }
+.terminal-expand { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .58s cubic-bezier(.22,1,.36,1),opacity .35s ease; }
+.terminal-window[data-open=true] .terminal-expand { grid-template-rows: 1fr; opacity: 1; }
+.terminal-clip { min-height: 0; overflow: hidden; }
+.terminal-content { border-top: var(--line-width) solid var(--line); }
+.terminal-toolbar { display: flex; align-items: center; gap: 12px; padding: 10px 18px; color: var(--muted); font: 11px var(--mono); background: var(--surface); }
+.terminal-toolbar>button { margin-left: auto; min-height: 32px; padding: 5px 10px; font: 11px var(--mono); }
+.terminal-lights { display: inline-flex; gap: 5px; }
+.terminal-lights i { width: 8px; height: 8px; background: #f17878; border-radius: 50%; }
+.terminal-lights i:nth-child(2) { background: #e8ba63; }
+.terminal-lights i:nth-child(3) { background: #71b991; }
+.terminal-window .shell-output { min-height: 0; height: clamp(280px,48vh,480px); max-height: none; background: var(--bg); padding: clamp(16px,3vw,28px); font-size: 14px; line-height: 1.85; border-bottom: var(--line-width) solid var(--line); }
+.terminal-window form { padding: 15px 18px; flex-wrap: wrap; }
+.terminal-window form label { font: 12px var(--mono); color: var(--accent); }
+.terminal-window form input { font-family: var(--mono); }
+.terminal-hints { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 18px 18px; }
+.terminal-hints button { min-height: 34px; padding: 6px 10px; font: 11px var(--mono); }
+.terminal-hints button:hover { border-color: var(--accent); background: var(--art); }
+@media(max-width: 540px) {
+ .terminal-toggle-end>span:first-child { display: none; }
+ .terminal-window form label { flex-basis: 100%; }
+ .terminal-window .shell-output { height: clamp(240px,42vh,380px); font-size: 12px; }
+ .terminal-toolbar { font-size: 10px; gap: 8px; padding-inline: 12px; }
+}
