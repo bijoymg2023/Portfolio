@@ -148,6 +148,101 @@ function CyberRain(){
  },[]);
  return <div className="cyber-rain" aria-hidden="true"><canvas ref={canvas}/></div>
 }
+function SecurityScene(){
+ const canvas=useRef(null);
+ const field=useRef({x:0,y:0,active:false,pressed:false,pulse:0,strength:.68});
+ const [strength,setStrength]=useState(68);
+ useEffect(()=>{
+  const el=canvas.current, ctx=el.getContext('2d');
+  if(!ctx)return;
+  let width=0,height=0,frame=0,last=0,clock=0,mx=0,my=0,force=0;
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const points=Array.from({length:58},(_,i)=>{
+   const z=1-2*(i+.5)/58, a=i*2.3999632297, r=Math.sqrt(1-z*z);
+   return [r*Math.cos(a),r*Math.sin(a),z,i];
+  });
+  function resize(){
+   const rect=el.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+   width=rect.width;height=rect.height;el.width=Math.max(1,Math.round(width*dpr));el.height=Math.max(1,Math.round(height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  const observer=new ResizeObserver(resize);observer.observe(el);resize();
+  function draw(now){
+   const dt=Math.min(.05,(now-(last||now))/1000);last=now;
+   if(!reduced.matches)clock+=dt;
+   const f=field.current, ease=1-Math.exp(-dt*9);
+   mx+=(f.x-mx)*ease;my+=(f.y-my)*ease;
+   force+=((f.active?f.strength*(f.pressed?1.55:1):0)-force)*ease;
+   f.pulse*=Math.exp(-dt*2.7);
+   ctx.clearRect(0,0,width,height);
+   const cx=width/2,cy=height/2,R=Math.min(width,height)*.255;
+   if(R<1){frame=requestAnimationFrame(draw);return}
+   const color=getComputedStyle(el).color;
+   const angle=clock*.17;
+   const body=ctx.createRadialGradient(cx+mx*R*.18-R*.38,cy+my*R*.18-R*.48,R*.02,cx,cy,R*1.16);
+   body.addColorStop(0,'#f4fff9');body.addColorStop(.08,'#b1c6be');body.addColorStop(.23,'#394b45');body.addColorStop(.48,'#101b19');body.addColorStop(.67,'#273b33');body.addColorStop(.79,'#879f91');body.addColorStop(.88,'#1b2c26');body.addColorStop(1,'#080f0d');
+   const spikes=points.map(([x,y,z,i])=>{
+    const X=x*Math.cos(angle)+z*Math.sin(angle),Z=z*Math.cos(angle)-x*Math.sin(angle);
+    const dx=mx-X,dy=my-y, influence=Math.exp(-(dx*dx+dy*dy)*2.5)*force;
+    const length=R*(.20+.16*Math.sin(i*2.3+clock*1.7)**2+influence*.86+f.pulse*.42);
+    return {x:X,y,z:Z,length,i};
+   }).sort((a,b)=>a.z-b.z);
+   function spike(p){
+    const x=p.x,y=p.y,z=p.z, mag=Math.hypot(x,y);
+    if(mag<.045)return;
+    const ux=x/mag,uy=y/mag, nx=-uy,ny=ux;
+    const root=R*(.91+Math.max(0,z)*.04), spread=R*(.10+.045*Math.max(0,z));
+    const bx=cx+x*root,by=cy+y*root;
+    const lean=force*.13,tx=cx+x*(R+p.length)+mx*p.length*lean,ty=cy+y*(R+p.length)+my*p.length*lean;
+    const g=ctx.createLinearGradient(bx+nx*spread,by+ny*spread,bx-nx*spread,by-ny*spread);
+    g.addColorStop(0,'#0a1512');g.addColorStop(.24,'#3a5147');g.addColorStop(.43,'#bed8ca');g.addColorStop(.53,'#6d8b7c');g.addColorStop(.72,'#21352c');g.addColorStop(1,'#080e0c');
+    ctx.beginPath();ctx.moveTo(bx+nx*spread,by+ny*spread);
+    ctx.bezierCurveTo(bx+nx*spread*.3+ux*p.length*.3,by+ny*spread*.3+uy*p.length*.3,tx+nx*spread*.08,ty+ny*spread*.08,tx,ty);
+    ctx.bezierCurveTo(tx-nx*spread*.08,ty-ny*spread*.08,bx-nx*spread*.28+ux*p.length*.3,by-ny*spread*.28+uy*p.length*.3,bx-nx*spread,by-ny*spread);
+    ctx.closePath();ctx.fillStyle=g;ctx.fill();
+    ctx.strokeStyle='rgba(160,224,192,.22)';ctx.lineWidth=.6;ctx.stroke();
+   }
+   const halo=ctx.createRadialGradient(cx,cy,R*.4,cx,cy,R*1.95);
+   halo.addColorStop(0,'rgba(83,174,132,.16)');halo.addColorStop(1,'rgba(83,174,132,0)');
+   ctx.fillStyle=halo;ctx.fillRect(0,0,width,height);
+   spikes.filter(p=>p.z<0).forEach(spike);
+   ctx.beginPath();
+   for(let i=0;i<=180;i++){
+    const a=i/180*Math.PI*2;
+    const ripple=1+.028*Math.sin(a*7+clock*1.8)+.025*Math.cos(a*11-clock)+force*.10*Math.exp(-((Math.cos(a)-mx)**2+(Math.sin(a)-my)**2)*2.8);
+    const x=cx+Math.cos(a)*R*ripple,y=cy+Math.sin(a)*R*ripple;
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   }
+   ctx.closePath();ctx.fillStyle=body;ctx.fill();
+   spikes.filter(p=>p.z>=0).forEach(spike);
+   ctx.save();ctx.globalAlpha=.20+force*.20;ctx.strokeStyle=color;ctx.lineWidth=.65;
+   for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(cx,cy+R*1.58,R*(.75+i*.24),R*(.12+i*.055),0,0,Math.PI*2);ctx.stroke()}
+   ctx.restore();
+   if(f.active){
+    const px=cx+mx*R*1.8,py=cy+my*R*1.8;
+    ctx.save();ctx.strokeStyle=color;ctx.globalAlpha=.55;ctx.lineWidth=.8;
+    ctx.beginPath();ctx.arc(px,py,9+force*5,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(px-17,py);ctx.lineTo(px-12,py);ctx.moveTo(px+12,py);ctx.lineTo(px+17,py);ctx.moveTo(px,py-17);ctx.lineTo(px,py-12);ctx.moveTo(px,py+12);ctx.lineTo(px,py+17);ctx.stroke();ctx.restore();
+   }
+   frame=requestAnimationFrame(draw);
+  }
+  frame=requestAnimationFrame(draw);
+  return()=>{cancelAnimationFrame(frame);observer.disconnect()};
+ },[]);
+ function move(e){
+  const rect=e.currentTarget.getBoundingClientRect();
+  field.current.x=Math.max(-1,Math.min(1,(e.clientX-rect.left-rect.width/2)/(Math.min(rect.width,rect.height)*.46)));
+  field.current.y=Math.max(-1,Math.min(1,(e.clientY-rect.top-rect.height/2)/(Math.min(rect.width,rect.height)*.46)));
+  field.current.active=true;
+ }
+ function release(){field.current.pressed=false;field.current.active=false}
+ function pulse(){field.current.pulse=1}
+ return <motion.div className="ferro-scene" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}}>
+  <div className="ferro-top"><span>FIELD STUDY / 01</span><span>FERROFLUID</span></div>
+  <canvas className="ferro-canvas" ref={canvas} aria-label="Interactive metallic ferrofluid sculpture. Move or drag to deform the surface, or use the controls below." onPointerMove={move} onPointerDown={e=>{move(e);field.current.pressed=true;pulse();e.currentTarget.setPointerCapture(e.pointerId)}} onPointerUp={release} onPointerCancel={release} onPointerLeave={release}/>
+  <div className="ferro-controls"><div><label htmlFor="field-strength">Magnetic field <span>{strength}%</span></label><input id="field-strength" type="range" min="0" max="100" value={strength} onChange={e=>{const v=Number(e.target.value);setStrength(v);field.current.strength=v/100;field.current.active=true;field.current.x=.65;field.current.y=-.45}}/></div><button type="button" onClick={pulse}>Pulse ↗</button></div>
+  <p className="ferro-caption">Move to attract · Press and drag to amplify</p>
+ </motion.div>
+}
 function App(){
  const [theme,setTheme]=useState(()=>{try{const value=localStorage.getItem('bmg-theme');return ['dark','light','system'].includes(value)?value:'system'}catch{return 'system'}});
  const [resolvedTheme,setResolvedTheme]=useState(()=>document.documentElement.dataset.theme==='light'?'light':'dark');
@@ -163,7 +258,7 @@ function App(){
  <a href="#main" className="skip">Skip to content</a>
  <header className="header"><div className="header-inner"><a href="#home" className="wordmark" aria-label="Bijoy Mathew George home">bijoy<span>.</span><small> / portfolio</small></a><nav id="site-nav" className={menu?'open':''} aria-label="Main navigation">{navigation.map(([id,label])=><a key={id} href={'#'+id} aria-current={active===id?'location':undefined} onClick={()=>setMenu(false)}>{label}</a>)}</nav><div className="header-actions"><ThemeToggle theme={theme} setTheme={setTheme}/><button className="menu" aria-controls="site-nav" aria-expanded={menu} onClick={()=>setMenu(v=>!v)}>{menu?'Close':'Menu'}</button></div></div><motion.div className="progress" style={{scaleX:scrollYProgress}}/></header>
  <main id="main" className="container">
- <section id="home" className="hero"><div className="hero-copy"><motion.div className="kicker" initial={{opacity:0}} animate={{opacity:1}}>CYBERSECURITY / COMPUTER SCIENCE</motion.div><motion.h1 initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{duration:.55}}>Bijoy Mathew<br/>George<span>.</span></motion.h1><motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{delay:.12,duration:.5}}><p className="hero-role">Cybersecurity enthusiast & CSE graduate.</p><p className="hero-description">Exploring offensive security, security monitoring and the engineering behind resilient systems.</p><div className="buttons"><a className="button primary" href="#projects">Explore my work <span>↓</span></a><a className="button secondary" href="/resume.pdf" target="_blank" rel="noreferrer">View résumé ↗</a></div><div className="socials"><External href={github}>GitHub</External><External href={linkedin}>LinkedIn</External><External href={thm}>TryHackMe</External></div></motion.div></div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="orbit orbit-c"/><div className="art-center"><svg viewBox="0 0 100 110" fill="none"><path d="M50 6 91 23v34c0 22-22 39-41 47C31 96 9 79 9 57V23L50 6Z" stroke="currentColor" strokeWidth="1.5"/><path d="m32 54 12 12 25-27" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg></div><span className="art-caption">INTEGRITY / RESILIENCE</span><span className="art-coordinate">01 — SECURITY</span></div></section>
+ <section id="home" className="hero"><div className="hero-copy"><motion.div className="kicker" initial={{opacity:0}} animate={{opacity:1}}>CYBERSECURITY / COMPUTER SCIENCE</motion.div><motion.h1 initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{duration:.55}}>Bijoy Mathew<br/>George<span>.</span></motion.h1><motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{delay:.12,duration:.5}}><p className="hero-role">Cybersecurity enthusiast & CSE graduate.</p><p className="hero-description">Exploring offensive security, security monitoring and the engineering behind resilient systems.</p><div className="buttons"><a className="button primary" href="#projects">Explore my work <span>↓</span></a><a className="button secondary" href="/resume.pdf" target="_blank" rel="noreferrer">View résumé ↗</a></div><div className="socials"><External href={github}>GitHub</External><External href={linkedin}>LinkedIn</External><External href={thm}>TryHackMe</External></div></motion.div></div><SecurityScene/></section>
  <section className="terminal-section" aria-label="Interactive portfolio terminal"><Shell/></section>
  <Section id="about" num="01" title="About me"><div className="about-copy"><p className="lead">I approach cybersecurity from both sides: understanding how applications and systems can fail, and how they can be protected.</p><p>I'm a Computer Science and Engineering graduate with hands-on training in penetration testing, networking, Linux and security fundamentals. My interests include VAPT, SOC operations, Active Directory security and mobile application security. I enjoy building practical tools and working in controlled security labs.</p><div className="facts"><div><strong>7.58 / 10</strong><span>B.Tech CGPA</span></div><div><strong>2026</strong><span>Graduation year</span></div><div><strong>5 months</strong><span>Cybersecurity training</span></div></div></div></Section>
  <Section id="skills" num="02" title="Skills & interests" description="Areas of practical learning and the tools I work with."><div className="skills-grid">{skills.map((s,i)=><motion.article className="skill" key={s.title} initial={{opacity:0,y:10}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.15}} transition={{delay:(i%2)*.07}}><span className="skill-index">0{i+1}</span><h3>{s.title}</h3><p>{s.desc}</p><div className="tags">{s.tools.map(t=><span key={t}>{t}</span>)}</div></motion.article>)}</div></Section>
