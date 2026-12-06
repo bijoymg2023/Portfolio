@@ -27,21 +27,39 @@ function External({href,children,className}){return <a className={className} hre
 function Section({id,num,title,description,children}){
  return <section id={id} className="section"><motion.div className="section-label" initial={{opacity:0,y:8}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.2}}><span>{num} /</span><h2>{title}</h2>{description&&<p>{description}</p>}</motion.div><div className="section-content">{children}</div></section>
 }
-function Badge({resolvedTheme}){
- const [failed,setFailed]=useState(false);
- const image='https://cdn-images.tryhackme.com/public-profile/bijoymathewg/badge-'+(resolvedTheme==='light'?'light':'dark')+'-49f31069d131.png';
- const host=useRef(null);
- const [embedded,setEmbedded]=useState(false);
+function TryHackMeStats(){
+ const [data,setData]=useState(null);
+ const [state,setState]=useState('loading');
+ const [attempt,setAttempt]=useState(0);
  useEffect(()=>{
-  const node=host.current;
-  const observer=new MutationObserver(()=>{if(node.querySelector('iframe,img,svg,canvas'))setEmbedded(true)});
-  observer.observe(node,{childList:true,subtree:true});
-  const script=document.createElement('script');
-  script.src='https://tryhackme.com/badge/t/08bbb1079366664de87dceaa591ad37767f6aae76e070e0a06b5c0f9ee13a8615da0a1f72aeea6b81f7a3d2d0347e888?theme='+resolvedTheme;
-  script.async=true;node.appendChild(script);
-  return()=>{observer.disconnect();node.replaceChildren()};
- },[resolvedTheme]);
- return <div className="thm-widget"><div className="thm-stats-heading"><span className="meta">PUBLIC PROFILE / STATS</span><span>@bijoymathewg</span></div><div className="thm-stats-frame"><div className="badge-embed" ref={host}/>{!embedded&&!failed&&<a href={thm} target="_blank" rel="noreferrer"><img className="thm-fallback" src={image} alt="Bijoy's TryHackMe public profile statistics" onError={()=>setFailed(true)}/></a>}{!embedded&&failed&&<p className="badge-status">Profile statistics are currently unavailable. View my live profile below.</p>}</div><External className="thm-profile-link" href={thm}>View my TryHackMe profile</External></div>
+  const controller=new AbortController();
+  let active=true;
+  async function refresh(){
+   try {
+    const response=await fetch('/api/tryhackme',{signal:controller.signal});
+    if(!response.ok)throw new Error('Unavailable');
+    const result=await response.json();
+    if(!result.stats)throw new Error('Invalid response');
+    if(active){setData(result);setState('ready');try{localStorage.setItem('bmg-thm-stats-v1',JSON.stringify(result))}catch{/* storage unavailable */}}
+   } catch {
+    if(!active)return;
+    try{const cached=JSON.parse(localStorage.getItem('bmg-thm-stats-v1')||'null');if(cached?.stats&&cached.updatedAt)setData(cached)}catch{/* no cached stats */}
+    setState('unavailable');
+   }
+  }
+  refresh();
+  const timer=setInterval(refresh,15*60*1000);
+  return()=>{active=false;controller.abort();clearInterval(timer)};
+ },[attempt]);
+ const stats=data?.stats||{};
+ const fields=[['rooms','Rooms completed','01'],['rank','Global rank','02'],['percentile','Worldwide percentile','03'],['points','Total points','04'],['badges','Badges earned','05'],['level','Level','06'],['streak','Current streak','07'],['league','League','08']];
+ const format=(key,value)=>value==null?'—':key==='rank'?'#'+value.toLocaleString():key==='percentile'?'Top '+value+'%':key==='streak'?value+' days':key==='league'?String(value).replace(/^./,c=>c.toUpperCase()):typeof value==='number'?value.toLocaleString():String(value);
+ return <div className="thm-native">
+ <div className="thm-native-header"><span className="meta">PROFILE TELEMETRY / @bijoymathewg</span><span className="thm-sync" data-state={state}><i/>{state==='ready'?'Synced':state==='loading'?'Connecting':data?'Cached':'Unavailable'}</span></div>
+ <div className="thm-native-grid" aria-busy={state==='loading'}>{fields.filter(([key])=>stats[key]!=null||['rooms','rank','percentile','points','badges','level'].includes(key)).map(([key,label,id])=><div className="thm-stat" key={key}><span className="thm-stat-id">{id} /</span><strong>{format(key,stats[key])}</strong><span>{label}</span></div>)}</div>
+ <div className="thm-native-footer"><div aria-live="polite"><p>{state==='unavailable'?(data?'Showing last successful sync. TryHackMe is currently unavailable.':'TryHackMe statistics are temporarily unavailable.'):state==='loading'?'Retrieving public profile statistics…':'Automatically refreshed from the public profile.'}</p>{data?.updatedAt&&<small>Last synced: {new Date(data.updatedAt).toLocaleString()}</small>}</div><button type="button" onClick={()=>{setState('loading');setAttempt(n=>n+1)}} disabled={state==='loading'}>Refresh ↻</button></div>
+ <External className="thm-profile-link" href={thm}>View full TryHackMe profile</External>
+ </div>
 }
 function Shell(){
  const [open,setOpen]=useState(false);
@@ -148,7 +166,7 @@ function App(){
  <Section id="about" num="01" title="About me"><div className="about-copy"><p className="lead">I approach cybersecurity from both sides: understanding how applications and systems can fail, and how they can be protected.</p><p>I'm a Computer Science and Engineering graduate with hands-on training in penetration testing, networking, Linux and security fundamentals. My interests include VAPT, SOC operations, Active Directory security and mobile application security. I enjoy building practical tools and working in controlled security labs.</p><div className="facts"><div><strong>7.58 / 10</strong><span>B.Tech CGPA</span></div><div><strong>2026</strong><span>Graduation year</span></div><div><strong>5 months</strong><span>Cybersecurity training</span></div></div></div></Section>
  <Section id="skills" num="02" title="Skills & interests" description="Areas of practical learning and the tools I work with."><div className="skills-grid">{skills.map((s,i)=><motion.article className="skill" key={s.title} initial={{opacity:0,y:10}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.15}} transition={{delay:(i%2)*.07}}><span className="skill-index">0{i+1}</span><h3>{s.title}</h3><p>{s.desc}</p><div className="tags">{s.tools.map(t=><span key={t}>{t}</span>)}</div></motion.article>)}</div></Section>
  <Section id="projects" num="03" title="Selected projects" description="Security-focused tools and engineering work."><div className="filters" aria-label="Filter projects">{['All','Security','Engineering'].map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}</div><motion.div layout className="project-list"><AnimatePresence initial={false} mode="popLayout">{projects.filter(p=>filter==='All'||p.category===filter).map(p=><motion.article layout key={p.name} className="project" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-6}} transition={{duration:.24}}><ProjectImage project={p} resolvedTheme={resolvedTheme}/><div className="project-copy"><span className="meta">{p.type}</span><h3>{p.name}</h3><p>{p.description}</p><div className="project-metric">{p.metric}</div><div className="tags">{p.stack.map(t=><span key={t}>{t}</span>)}</div>{p.repo&&<External className="project-link" href={github+'/'+p.repo}>Source code</External>}</div></motion.article>)}</AnimatePresence></motion.div></Section>
- <Section id="labs" num="04" title="Security labs" description="Hands-on cybersecurity practice."><div className="lab-feature thm-feature"><div className="thm-intro"><span className="meta">PRACTICAL LEARNING</span><h3>TryHackMe</h3><p>Guided rooms, CTF challenges and hands-on cybersecurity practice.</p></div><Badge key={resolvedTheme} resolvedTheme={resolvedTheme}/></div></Section>
+ <Section id="labs" num="04" title="Security labs" description="Hands-on cybersecurity practice."><div className="lab-feature thm-feature"><div className="thm-intro"><span className="meta">PRACTICAL LEARNING</span><h3>TryHackMe</h3><p>Guided rooms, CTF challenges and hands-on cybersecurity practice.</p></div><TryHackMeStats/></div></Section>
  <section className="terminal-section" aria-label="Interactive portfolio terminal"><Shell/></section>
  <Section id="experience" num="05" title="Training & education"><h3 className="subheading">Professional training</h3><div className="timeline">{training.map(([date,title,org,desc])=><article key={title}><span className="meta">{date}</span><div><h3>{title}</h3><p className="org">{org}</p><p>{desc}</p></div></article>)}</div><h3 className="subheading education-heading">Education</h3><div className="timeline"><article><span className="meta">2022–2026</span><div><h3>B.Tech — Computer Science & Engineering</h3><p className="org">Saintgits College of Engineering, Kottayam</p><p>APJ Abdul Kalam Technological University (KTU) · CGPA 7.58/10 · Cyber Security Club (2024)</p></div></article><article><span className="meta">2022</span><div><h3>Higher Secondary Education — Science</h3><p className="org">Gulf Indian School, Kuwait</p><p>Final grade: 91.4%</p></div></article></div></Section>
  <Section id="certifications" num="06" title="Certifications & development"><div className="credentials">{credentials.map((c,i)=><div key={c}><span className="credential-index">0{i+1}</span><strong>{c}</strong></div>)}</div></Section>
