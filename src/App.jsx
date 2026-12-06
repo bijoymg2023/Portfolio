@@ -27,19 +27,41 @@ function External({href,children,className}){return <a className={className} hre
 function Section({id,num,title,description,children}){
  return <section id={id} className="section"><motion.div className="section-label" initial={{opacity:0,y:8}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.2}}><span>{num} /</span><h2>{title}</h2>{description&&<p>{description}</p>}</motion.div><div className="section-content">{children}</div></section>
 }
-function Badge(){
+function Badge({resolvedTheme}){
  const host=useRef(null);
- useEffect(()=>{const node=host.current;const script=document.createElement('script');script.src='https://tryhackme.com/badge/t/a344c16cf1fb473e9875151a6ce2470ad4307e3c741f1678f910f8cc4b3997abed0a15ba7bbc3173411b649b65b6b1b3?theme=dark';script.async=true;node.appendChild(script);return()=>node.replaceChildren()},[]);
- return <div className="thm-widget"><div ref={host} className="badge-embed"/><External href={thm}>View my TryHackMe profile</External></div>
+ const [status,setStatus]=useState('loading');
+ useEffect(()=>{
+  const node=host.current;
+  const script=document.createElement('script');
+  let live=true;
+  script.src='https://tryhackme.com/badge/t/08bbb1079366664de87dceaa591ad37767f6aae76e070e0a06b5c0f9ee13a8615da0a1f72aeea6b81f7a3d2d0347e888?theme='+resolvedTheme;
+  script.async=true;
+  script.onload=()=>{if(live)setStatus('loaded')};
+  script.onerror=()=>{if(live)setStatus('error')};
+  node.replaceChildren(script);
+  return()=>{live=false;node.replaceChildren()};
+ },[resolvedTheme]);
+ return <div className="thm-widget"><div className="badge-embed" ref={host}/>{status==='loading'&&<p className="badge-status">Loading TryHackMe badge…</p>}{status==='error'&&<p className="badge-status">Badge unavailable. Open my profile below.</p>}<External className="thm-profile-link" href={thm}>View my TryHackMe profile</External></div>
 }
 function Shell(){
- const [lines,setLines]=useState(['Type help to explore this local portfolio shell.']);
+ const [open,setOpen]=useState(false);
+ const [lines,setLines]=useState(['[OK] Portfolio terminal initialized.','Type help to explore available commands.']);
  const [input,setInput]=useState('');
  const log=useRef(null);
- const responses={help:'Commands: whoami, skills, projects, labs, contact, clear',whoami:'Bijoy Mathew George | B.Tech CSE | Cybersecurity enthusiast',skills:'VAPT / SOC / Active Directory / Mobile security',projects:'Kryptify / RESOFLY / Rosetta Code',labs:'TryHackMe / Hack The Box / PortSwigger / VulnHub / DIVA',contact:'github.com/bijoymg2023 | linkedin.com/in/bijoymg03'};
+ const responses={help:'Commands: whoami, skills, projects, labs, contact, clear',whoami:'Bijoy Mathew George | B.Tech CSE | Cybersecurity enthusiast',skills:'VAPT / SOC / Active Directory / Mobile security',projects:'Kryptify / RESOFLY / Rosetta Code',labs:'TryHackMe — https://tryhackme.com/p/bijoymathewg',contact:'github.com/bijoymg2023 | linkedin.com/in/bijoymg03'};
  useEffect(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight},[lines]);
- function run(e){e.preventDefault();const cmd=input.trim().toLowerCase();if(!cmd)return;setInput('');if(cmd==='clear'){setLines([]);return}setLines(old=>[...old,'$ '+cmd,Object.hasOwn(responses,cmd)?responses[cmd]:'Unknown command. Try help.'].slice(-16))}
- return <details className="shell"><summary>Explore interactive terminal <span>+</span></summary><div className="shell-output" role="log" aria-live="polite" ref={log}>{lines.map((line,i)=><div key={i}>{line}</div>)}</div><form onSubmit={run}><label htmlFor="command">$</label><input id="command" value={input} onChange={e=>setInput(e.target.value)} placeholder="help" autoComplete="off" spellCheck={false}/><button type="submit">Run ↵</button></form></details>
+ function run(e){e.preventDefault();const cmd=input.trim().toLowerCase();if(!cmd)return;setInput('');if(cmd==='clear'){setLines([]);return}setLines(old=>[...old,'$ '+cmd,Object.hasOwn(responses,cmd)?responses[cmd]:'Unknown command. Try help.'].slice(-60))}
+ return <div className="shell terminal-window" data-open={open}>
+ <button type="button" className="terminal-toggle" aria-expanded={open} aria-controls="terminal-body" onClick={()=>setOpen(v=>!v)}>
+ <span className="terminal-title"><span className="terminal-symbol" aria-hidden="true">&gt;_</span><span><strong>Interactive terminal</strong><small>bijoy@portfolio:~</small></span></span><span className="terminal-toggle-end"><span>{open?'Collapse':'Launch terminal'}</span><span className="terminal-chevron" aria-hidden="true">⌄</span></span>
+ </button>
+ <div id="terminal-body" className="terminal-expand" inert={!open}>
+ <div className="terminal-clip"><div className="terminal-content">
+ <div className="terminal-toolbar"><span className="terminal-lights" aria-hidden="true"><i/><i/><i/></span><span>PORTFOLIO SHELL / LOCAL</span><button type="button" onClick={()=>setLines([])}>Clear</button></div>
+ <div className="shell-output" role="log" aria-live="polite" ref={log}>{lines.map((line,i)=><div key={i}>{line}</div>)}</div>
+ <form onSubmit={run}><label htmlFor="command">visitor@portfolio:~$</label><input id="command" aria-label="Terminal command" value={input} onChange={e=>setInput(e.target.value)} placeholder="help" autoComplete="off" spellCheck={false}/><button type="submit">Run ↵</button></form>
+ <div className="terminal-hints">{['help','whoami','skills','projects','labs','contact'].map(cmd=><button type="button" key={cmd} onClick={()=>{setLines(old=>[...old,'$ '+cmd,responses[cmd]].slice(-60))}}>{cmd}</button>)}</div>
+ </div></div></div></div>
 }
 function ThemeToggle({theme,setTheme}){
  const options=[['system','Auto'],['light','Light'],['dark','Dark']];
@@ -126,7 +148,8 @@ function App(){
  <Section id="about" num="01" title="About me"><div className="about-copy"><p className="lead">I approach cybersecurity from both sides: understanding how applications and systems can fail, and how they can be protected.</p><p>I'm a Computer Science and Engineering graduate with hands-on training in penetration testing, networking, Linux and security fundamentals. My interests include VAPT, SOC operations, Active Directory security and mobile application security. I enjoy building practical tools and working in controlled security labs.</p><div className="facts"><div><strong>7.58 / 10</strong><span>B.Tech CGPA</span></div><div><strong>2026</strong><span>Graduation year</span></div><div><strong>5 months</strong><span>Cybersecurity training</span></div></div></div></Section>
  <Section id="skills" num="02" title="Skills & interests" description="Areas of practical learning and the tools I work with."><div className="skills-grid">{skills.map((s,i)=><motion.article className="skill" key={s.title} initial={{opacity:0,y:10}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.15}} transition={{delay:(i%2)*.07}}><span className="skill-index">0{i+1}</span><h3>{s.title}</h3><p>{s.desc}</p><div className="tags">{s.tools.map(t=><span key={t}>{t}</span>)}</div></motion.article>)}</div></Section>
  <Section id="projects" num="03" title="Selected projects" description="Security-focused tools and engineering work."><div className="filters" aria-label="Filter projects">{['All','Security','Engineering'].map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}</div><motion.div layout className="project-list"><AnimatePresence initial={false} mode="popLayout">{projects.filter(p=>filter==='All'||p.category===filter).map(p=><motion.article layout key={p.name} className="project" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-6}} transition={{duration:.24}}><ProjectImage project={p} resolvedTheme={resolvedTheme}/><div className="project-copy"><span className="meta">{p.type}</span><h3>{p.name}</h3><p>{p.description}</p><div className="project-metric">{p.metric}</div><div className="tags">{p.stack.map(t=><span key={t}>{t}</span>)}</div>{p.repo&&<External className="project-link" href={github+'/'+p.repo}>Source code</External>}</div></motion.article>)}</AnimatePresence></motion.div></Section>
- <Section id="labs" num="04" title="Security labs" description="Authorized practice in intentionally vulnerable environments."><div className="lab-feature"><div><span className="meta">PRACTICAL LEARNING</span><h3>TryHackMe</h3><p>Guided rooms, CTF challenges and hands-on cybersecurity practice.</p></div><Badge/></div><div className="lab-list">{[['Hack The Box','Hands-on hacking challenges','https://www.hackthebox.com/'],['PortSwigger Academy','Web application security labs','https://portswigger.net/web-security'],['VulnHub','Virtual machine penetration testing','https://www.vulnhub.com/'],['DIVA Android','Mobile security in a controlled emulator','https://vwad.owasp.org/app/diva-android/']].map(([name,desc,url])=><a key={name} href={url} target="_blank" rel="noreferrer"><div><strong>{name}</strong><span>{desc}</span></div><span aria-hidden="true">↗</span></a>)}</div><p className="lab-note">Lab machines include SickOs, PwnLab, DC-1 and SolidState. Android practice uses Genymotion.</p><Shell/></Section>
+ <Section id="labs" num="04" title="Security labs" description="Hands-on cybersecurity practice."><div className="lab-feature thm-feature"><div className="thm-intro"><span className="meta">PRACTICAL LEARNING</span><h3>TryHackMe</h3><p>Guided rooms, CTF challenges and hands-on cybersecurity practice.</p></div><Badge key={resolvedTheme} resolvedTheme={resolvedTheme}/></div></Section>
+ <section className="terminal-section" aria-label="Interactive portfolio terminal"><Shell/></section>
  <Section id="experience" num="05" title="Training & education"><h3 className="subheading">Professional training</h3><div className="timeline">{training.map(([date,title,org,desc])=><article key={title}><span className="meta">{date}</span><div><h3>{title}</h3><p className="org">{org}</p><p>{desc}</p></div></article>)}</div><h3 className="subheading education-heading">Education</h3><div className="timeline"><article><span className="meta">2022–2026</span><div><h3>B.Tech — Computer Science & Engineering</h3><p className="org">Saintgits College of Engineering, Kottayam</p><p>APJ Abdul Kalam Technological University (KTU) · CGPA 7.58/10 · Cyber Security Club (2024)</p></div></article><article><span className="meta">2022</span><div><h3>Higher Secondary Education — Science</h3><p className="org">Gulf Indian School, Kuwait</p><p>Final grade: 91.4%</p></div></article></div></Section>
  <Section id="certifications" num="06" title="Certifications & development"><div className="credentials">{credentials.map((c,i)=><div key={c}><span className="credential-index">0{i+1}</span><strong>{c}</strong></div>)}</div></Section>
  <Section id="contact" num="07" title="Get in touch"><div className="contact"><h3>Let's connect.</h3><p>Open to entry-level cybersecurity opportunities, technical collaboration and conversations about security.</p><div className="buttons"><External className="button primary" href={linkedin}>Connect on LinkedIn</External><External className="button secondary" href={github}>GitHub</External><a className="button secondary" href="/resume.pdf" target="_blank" rel="noreferrer">Résumé ↗</a></div></div></Section>
