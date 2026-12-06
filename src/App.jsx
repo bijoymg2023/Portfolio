@@ -148,29 +148,99 @@ function CyberRain(){
  },[]);
  return <div className="cyber-rain" aria-hidden="true"><canvas ref={canvas}/></div>
 }
-const securityNodes=[
- {name:'VAPT',title:'Offensive security',description:'Test applications and networks in authorized environments.',x:22,y:23},
- {name:'SOC',title:'Defensive operations',description:'Monitor events, analyze logs and investigate alerts.',x:78,y:23},
- {name:'AD',title:'Identity security',description:'Explore authentication, permissions and endpoint security.',x:22,y:77},
- {name:'MOBILE',title:'Mobile security',description:'Assess Android applications in controlled laboratories.',x:78,y:77}
-];
 function SecurityScene(){
- const [selected,setSelected]=useState(0);
- const scene=useRef(null);
- function move(e){if(e.pointerType==='touch')return;const rect=e.currentTarget.getBoundingClientRect();scene.current.style.setProperty('--pointer-x',((e.clientX-rect.left)/rect.width*100)+'%');scene.current.style.setProperty('--pointer-y',((e.clientY-rect.top)/rect.height*100)+'%')}
- function reset(){scene.current.style.setProperty('--pointer-x','50%');scene.current.style.setProperty('--pointer-y','50%')}
- return <motion.div className="hero-scene" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}} ref={scene} onPointerMove={move} onPointerLeave={reset}>
- <div className="scene-top"><span>SECURITY / NETWORK</span><span>0{selected+1} / 04</span></div>
- <div className="scene-map">
- <div className="scene-grid" aria-hidden="true"/><div className="scene-scan" aria-hidden="true"/>
- <svg className="scene-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
- {securityNodes.map((node,i)=><g key={node.name}><line x1="50" y1="50" x2={node.x} y2={node.y} className={selected===i?'link-active':''}/></g>)}
- <circle cx="50" cy="50" r="24" className="scene-orbit"/><circle cx="50" cy="50" r="36" className="scene-orbit outer"/>
- </svg>
- <div className="scene-core" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><rect x="12" y="12" width="24" height="24" rx="5"/><path d="M18 6v6m12-6v6M18 36v6m12-6v6M6 18h6m-6 12h6m24-12h6m-6 12h6M19 20l-4 4 4 4m10-8 4 4-4 4m-3-11-4 14"/></svg><span>BMG</span></div>
- {securityNodes.map((node,i)=><button type="button" key={node.name} className="scene-node" style={{left:node.x+'%',top:node.y+'%'}} aria-pressed={selected===i} onClick={()=>setSelected(i)}><span>0{i+1}</span><strong>{node.name}</strong></button>)}
- </div>
- <div className="scene-detail" aria-live="polite"><AnimatePresence mode="wait" initial={false}><motion.div key={selected} initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-5}} transition={{duration:.18}}><strong>{securityNodes[selected].title}</strong><p>{securityNodes[selected].description}</p></motion.div></AnimatePresence><small>Select a node to explore · illustrative network</small></div>
+ const canvas=useRef(null);
+ const field=useRef({x:0,y:0,active:false,pressed:false,pulse:0,strength:.68});
+ const [strength,setStrength]=useState(68);
+ useEffect(()=>{
+  const el=canvas.current, ctx=el.getContext('2d');
+  if(!ctx)return;
+  let width=0,height=0,frame=0,last=0,clock=0,mx=0,my=0,force=0;
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const points=Array.from({length:58},(_,i)=>{
+   const z=1-2*(i+.5)/58, a=i*2.3999632297, r=Math.sqrt(1-z*z);
+   return [r*Math.cos(a),r*Math.sin(a),z,i];
+  });
+  function resize(){
+   const rect=el.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+   width=rect.width;height=rect.height;el.width=Math.max(1,Math.round(width*dpr));el.height=Math.max(1,Math.round(height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  const observer=new ResizeObserver(resize);observer.observe(el);resize();
+  function draw(now){
+   const dt=Math.min(.05,(now-(last||now))/1000);last=now;
+   if(!reduced.matches)clock+=dt;
+   const f=field.current, ease=1-Math.exp(-dt*9);
+   mx+=(f.x-mx)*ease;my+=(f.y-my)*ease;
+   force+=((f.active?f.strength*(f.pressed?1.55:1):0)-force)*ease;
+   f.pulse*=Math.exp(-dt*2.7);
+   ctx.clearRect(0,0,width,height);
+   const cx=width/2,cy=height/2,R=Math.min(width,height)*.255;
+   if(R<1){frame=requestAnimationFrame(draw);return}
+   const color=getComputedStyle(el).color;
+   const angle=clock*.17;
+   const body=ctx.createRadialGradient(cx+mx*R*.18-R*.38,cy+my*R*.18-R*.48,R*.02,cx,cy,R*1.16);
+   body.addColorStop(0,'#f4fff9');body.addColorStop(.08,'#b1c6be');body.addColorStop(.23,'#394b45');body.addColorStop(.48,'#101b19');body.addColorStop(.67,'#273b33');body.addColorStop(.79,'#879f91');body.addColorStop(.88,'#1b2c26');body.addColorStop(1,'#080f0d');
+   const spikes=points.map(([x,y,z,i])=>{
+    const X=x*Math.cos(angle)+z*Math.sin(angle),Z=z*Math.cos(angle)-x*Math.sin(angle);
+    const dx=mx-X,dy=my-y, influence=Math.exp(-(dx*dx+dy*dy)*2.5)*force;
+    const length=R*(.20+.16*Math.sin(i*2.3+clock*1.7)**2+influence*.86+f.pulse*.42);
+    return {x:X,y,z:Z,length,i};
+   }).sort((a,b)=>a.z-b.z);
+   function spike(p){
+    const x=p.x,y=p.y,z=p.z, mag=Math.hypot(x,y);
+    if(mag<.045)return;
+    const ux=x/mag,uy=y/mag, nx=-uy,ny=ux;
+    const root=R*(.91+Math.max(0,z)*.04), spread=R*(.10+.045*Math.max(0,z));
+    const bx=cx+x*root,by=cy+y*root;
+    const lean=force*.13,tx=cx+x*(R+p.length)+mx*p.length*lean,ty=cy+y*(R+p.length)+my*p.length*lean;
+    const g=ctx.createLinearGradient(bx+nx*spread,by+ny*spread,bx-nx*spread,by-ny*spread);
+    g.addColorStop(0,'#0a1512');g.addColorStop(.24,'#3a5147');g.addColorStop(.43,'#bed8ca');g.addColorStop(.53,'#6d8b7c');g.addColorStop(.72,'#21352c');g.addColorStop(1,'#080e0c');
+    ctx.beginPath();ctx.moveTo(bx+nx*spread,by+ny*spread);
+    ctx.bezierCurveTo(bx+nx*spread*.3+ux*p.length*.3,by+ny*spread*.3+uy*p.length*.3,tx+nx*spread*.08,ty+ny*spread*.08,tx,ty);
+    ctx.bezierCurveTo(tx-nx*spread*.08,ty-ny*spread*.08,bx-nx*spread*.28+ux*p.length*.3,by-ny*spread*.28+uy*p.length*.3,bx-nx*spread,by-ny*spread);
+    ctx.closePath();ctx.fillStyle=g;ctx.fill();
+    ctx.strokeStyle='rgba(160,224,192,.22)';ctx.lineWidth=.6;ctx.stroke();
+   }
+   const halo=ctx.createRadialGradient(cx,cy,R*.4,cx,cy,R*1.95);
+   halo.addColorStop(0,'rgba(83,174,132,.16)');halo.addColorStop(1,'rgba(83,174,132,0)');
+   ctx.fillStyle=halo;ctx.fillRect(0,0,width,height);
+   spikes.filter(p=>p.z<0).forEach(spike);
+   ctx.beginPath();
+   for(let i=0;i<=180;i++){
+    const a=i/180*Math.PI*2;
+    const ripple=1+.028*Math.sin(a*7+clock*1.8)+.025*Math.cos(a*11-clock)+force*.10*Math.exp(-((Math.cos(a)-mx)**2+(Math.sin(a)-my)**2)*2.8);
+    const x=cx+Math.cos(a)*R*ripple,y=cy+Math.sin(a)*R*ripple;
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   }
+   ctx.closePath();ctx.fillStyle=body;ctx.fill();
+   spikes.filter(p=>p.z>=0).forEach(spike);
+   ctx.save();ctx.globalAlpha=.20+force*.20;ctx.strokeStyle=color;ctx.lineWidth=.65;
+   for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(cx,cy+R*1.58,R*(.75+i*.24),R*(.12+i*.055),0,0,Math.PI*2);ctx.stroke()}
+   ctx.restore();
+   if(f.active){
+    const px=cx+mx*R*1.8,py=cy+my*R*1.8;
+    ctx.save();ctx.strokeStyle=color;ctx.globalAlpha=.55;ctx.lineWidth=.8;
+    ctx.beginPath();ctx.arc(px,py,9+force*5,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(px-17,py);ctx.lineTo(px-12,py);ctx.moveTo(px+12,py);ctx.lineTo(px+17,py);ctx.moveTo(px,py-17);ctx.lineTo(px,py-12);ctx.moveTo(px,py+12);ctx.lineTo(px,py+17);ctx.stroke();ctx.restore();
+   }
+   frame=requestAnimationFrame(draw);
+  }
+  frame=requestAnimationFrame(draw);
+  return()=>{cancelAnimationFrame(frame);observer.disconnect()};
+ },[]);
+ function move(e){
+  const rect=e.currentTarget.getBoundingClientRect();
+  field.current.x=Math.max(-1,Math.min(1,(e.clientX-rect.left-rect.width/2)/(Math.min(rect.width,rect.height)*.46)));
+  field.current.y=Math.max(-1,Math.min(1,(e.clientY-rect.top-rect.height/2)/(Math.min(rect.width,rect.height)*.46)));
+  field.current.active=true;
+ }
+ function release(){field.current.pressed=false;field.current.active=false}
+ function pulse(){field.current.pulse=1}
+ return <motion.div className="ferro-scene" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}}>
+  <div className="ferro-top"><span>FIELD STUDY / 01</span><span>FERROFLUID</span></div>
+  <canvas className="ferro-canvas" ref={canvas} aria-label="Interactive metallic ferrofluid sculpture. Move or drag to deform the surface, or use the controls below." onPointerMove={move} onPointerDown={e=>{move(e);field.current.pressed=true;pulse();e.currentTarget.setPointerCapture(e.pointerId)}} onPointerUp={release} onPointerCancel={release} onPointerLeave={release}/>
+  <div className="ferro-controls"><div><label htmlFor="field-strength">Magnetic field <span>{strength}%</span></label><input id="field-strength" type="range" min="0" max="100" value={strength} onChange={e=>{const v=Number(e.target.value);setStrength(v);field.current.strength=v/100;field.current.active=true;field.current.x=.65;field.current.y=-.45}}/></div><button type="button" onClick={pulse}>Pulse ↗</button></div>
+  <p className="ferro-caption">Move to attract · Press and drag to amplify</p>
  </motion.div>
 }
 function App(){
