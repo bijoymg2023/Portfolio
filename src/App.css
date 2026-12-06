@@ -368,3 +368,33 @@ p,.kicker,.meta,.section-label>span,.skill-index,.credential-index,.project-metr
 .thm-native .thm-profile-link { justify-self:start; white-space:normal; }
 .thm-native-footer button:not(:disabled):hover,.thm-native .thm-profile-link:hover { border-color:var(--accent); }
 @media(max-width:540px){.thm-native-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.thm-stat{min-height:100px}.thm-native-footer{align-items:flex-start}}
+
+/* Interactive hero network explorer */
+.hero-scene { --pointer-x:50%; --pointer-y:50%; min-width:0; width:100%; position:relative; overflow:hidden; border:var(--line-width) solid var(--line); border-radius:14px; background:var(--surface); }
+.scene-top { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:14px 16px; border-bottom:var(--line-width) solid var(--line); font:10px/1.5 var(--mono); color:var(--accent); }
+.scene-map { position:relative; aspect-ratio:1.3; min-height:205px; isolation:isolate; overflow:hidden; background:radial-gradient(circle at var(--pointer-x) var(--pointer-y),color-mix(in srgb,var(--accent) 19%,transparent),transparent 55%),var(--bg); }
+.scene-grid { position:absolute; inset:0; background-image:linear-gradient(color-mix(in srgb,var(--line) 50%,transparent) var(--art-line),transparent var(--art-line)),linear-gradient(90deg,color-mix(in srgb,var(--line) 50%,transparent) var(--art-line),transparent var(--art-line)); background-size:28px 28px; mask-image:radial-gradient(ellipse,#000,transparent 95%); pointer-events:none; }
+.scene-scan { position:absolute; inset:0; height:25%; background:linear-gradient(transparent,color-mix(in srgb,var(--accent) 12%,transparent),transparent); animation:network-scan 6s linear infinite; pointer-events:none; }
+@keyframes network-scan { from{transform:translateY(-100%)} to{transform:translateY(400%)} }
+.scene-links { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+.scene-links line { stroke:var(--line); stroke-width:.55; stroke-dasharray:2 2; transition:stroke .3s; }
+.scene-links .link-active { stroke:var(--accent); stroke-width:.9; animation:network-flow 1.3s linear infinite; }
+@keyframes network-flow { to{stroke-dashoffset:-8} }
+.scene-orbit { fill:none; stroke:var(--accent); stroke-opacity:.23; stroke-width:.35; stroke-dasharray:1 2; }
+.scene-orbit.outer { stroke-opacity:.12; }
+.scene-core { position:absolute; left:50%; top:50%; translate:-50% -50%; width:clamp(55px,19%,95px); aspect-ratio:1; border:var(--line-width) solid var(--accent); border-radius:15px; display:grid; place-content:center; justify-items:center; gap:2px; color:var(--accent); background:var(--surface); animation:network-pulse 3s ease-in-out infinite; }
+.scene-core svg { width:clamp(24px,3.5vw,38px); height:auto; }
+.scene-core span { font:10px var(--mono); letter-spacing:.1em; }
+@keyframes network-pulse { 0%,100%{box-shadow:0 0 0 0 transparent} 50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 12%,transparent),0 0 25px color-mix(in srgb,var(--accent) 15%,transparent)} }
+.scene-node { position:absolute; translate:-50% -50%; width:clamp(64px,26%,105px); min-height:52px; display:grid; align-content:center; justify-items:center; gap:5px; padding:7px 3px; border:var(--line-width) solid var(--line); border-radius:9px; color:var(--ink); background:var(--surface); transition:background-color .3s,color .3s,border-color .3s,transform .25s; }
+.scene-node span { font:9px var(--mono); color:var(--muted); }
+.scene-node strong { font:600 clamp(10px,1.3vw,14px) var(--mono); }
+.scene-node:hover,.scene-node[aria-pressed=true] { border-color:var(--accent); background:var(--art); color:var(--accent); transform:scale(1.045); }
+.scene-node[aria-pressed=true] span { color:var(--accent); }
+.scene-detail { border-top:var(--line-width) solid var(--line); padding:14px 16px 16px; min-height:115px; }
+.scene-detail strong { font:600 17px var(--heading); color:var(--ink); }
+.scene-detail p { margin-top:5px; font-size:12px; line-height:1.5; }
+.scene-detail small { display:block; font:10px/1.5 var(--mono); color:var(--muted); margin-top:12px; }
+@media(max-width:760px) { .scene-top{padding:10px; font-size:9px} .scene-detail{padding:12px; min-height:138px} .scene-map{min-height:190px} }
+@media(max-width:540px) { .scene-map{min-height:220px} .scene-detail{min-height:105px} .scene-node{min-height:48px} }
+@media(prefers-reduced-motion:reduce) { .scene-scan,.scene-core,.scene-links .link-active{animation:none!important} }
