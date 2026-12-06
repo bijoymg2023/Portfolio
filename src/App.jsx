@@ -28,20 +28,20 @@ function Section({id,num,title,description,children}){
  return <section id={id} className="section"><motion.div className="section-label" initial={{opacity:0,y:8}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.2}}><span>{num} /</span><h2>{title}</h2>{description&&<p>{description}</p>}</motion.div><div className="section-content">{children}</div></section>
 }
 function Badge({resolvedTheme}){
+ const [failed,setFailed]=useState(false);
+ const image='https://cdn-images.tryhackme.com/public-profile/bijoymathewg/badge-'+(resolvedTheme==='light'?'light':'dark')+'-49f31069d131.png';
  const host=useRef(null);
- const [status,setStatus]=useState('loading');
+ const [embedded,setEmbedded]=useState(false);
  useEffect(()=>{
   const node=host.current;
+  const observer=new MutationObserver(()=>{if(node.querySelector('iframe,img,svg,canvas'))setEmbedded(true)});
+  observer.observe(node,{childList:true,subtree:true});
   const script=document.createElement('script');
-  let live=true;
   script.src='https://tryhackme.com/badge/t/08bbb1079366664de87dceaa591ad37767f6aae76e070e0a06b5c0f9ee13a8615da0a1f72aeea6b81f7a3d2d0347e888?theme='+resolvedTheme;
-  script.async=true;
-  script.onload=()=>{if(live)setStatus('loaded')};
-  script.onerror=()=>{if(live)setStatus('error')};
-  node.replaceChildren(script);
-  return()=>{live=false;node.replaceChildren()};
+  script.async=true;node.appendChild(script);
+  return()=>{observer.disconnect();node.replaceChildren()};
  },[resolvedTheme]);
- return <div className="thm-widget"><div className="badge-embed" ref={host}/>{status==='loading'&&<p className="badge-status">Loading TryHackMe badge…</p>}{status==='error'&&<p className="badge-status">Badge unavailable. Open my profile below.</p>}<External className="thm-profile-link" href={thm}>View my TryHackMe profile</External></div>
+ return <div className="thm-widget"><div className="thm-stats-heading"><span className="meta">PUBLIC PROFILE / STATS</span><span>@bijoymathewg</span></div><div className="thm-stats-frame"><div className="badge-embed" ref={host}/>{!embedded&&!failed&&<a href={thm} target="_blank" rel="noreferrer"><img className="thm-fallback" src={image} alt="Bijoy's TryHackMe public profile statistics" onError={()=>setFailed(true)}/></a>}{!embedded&&failed&&<p className="badge-status">Profile statistics are currently unavailable. View my live profile below.</p>}</div><External className="thm-profile-link" href={thm}>View my TryHackMe profile</External></div>
 }
 function Shell(){
  const [open,setOpen]=useState(false);

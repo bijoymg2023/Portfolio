@@ -337,3 +337,12 @@ p,.kicker,.meta,.section-label>span,.skill-index,.credential-index,.project-metr
  .terminal-window .shell-output { height: clamp(240px,42vh,380px); font-size: 12px; }
  .terminal-toolbar { font-size: 10px; gap: 8px; padding-inline: 12px; }
 }
+
+/* Public profile statistics */
+.thm-stats-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; width:100%; color:var(--muted); font:12px var(--mono); }
+.thm-stats-frame { width:100%; min-width:0; padding:clamp(10px,2vw,18px); border:var(--line-width) solid var(--line); border-radius:8px; background:var(--bg); overflow:hidden; transition:background-color .45s,border-color .45s; }
+.thm-stats-frame .badge-embed { display:flex; justify-content:center; max-width:100%; }
+.thm-stats-frame .badge-embed:empty { display:none; }
+.thm-stats-frame .badge-embed iframe { max-width:100%; }
+.thm-stats-frame>a { display:block; margin:0; }
+.thm-fallback { display:block; width:100%; max-width:650px; height:auto; margin-inline:auto; border-radius:6px; }
