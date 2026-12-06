@@ -50,8 +50,61 @@ function ThemeToggle({theme,setTheme}){
  </button>)}</div>
 }
 function ProjectImage({project,resolvedTheme}){
- const src=assets+(resolvedTheme==='light'?project.imageLight:project.image);
- return <div className="project-visual"><img key={src} src={src} alt={project.name+' project preview'} loading="lazy" onError={e=>{const img=e.currentTarget;const fallback=assets+project.image;if(img.src!==fallback)img.src=fallback;else img.hidden=true}}/></div>
+ const [ready,setReady]=useState({light:false,dark:false});
+ const [failed,setFailed]=useState({light:false,dark:false});
+ const [visible,setVisible]=useState(resolvedTheme);
+ useEffect(()=>{
+  if(ready[resolvedTheme])setVisible(resolvedTheme);
+  else if(failed[resolvedTheme]&&ready[resolvedTheme==='light'?'dark':'light'])setVisible(resolvedTheme==='light'?'dark':'light');
+ },[resolvedTheme,ready,failed]);
+ return <div className="project-visual project-crossfade" role="img" aria-label={project.name+' project preview'}>
+ {['dark','light'].map(mode=><img key={mode} className={'project-layer '+(mode==='light'?'layer-light':'layer-dark')} data-visible={visible===mode&&ready[mode]} src={assets+(mode==='light'?project.imageLight:project.image)} alt="" aria-hidden="true" loading="eager" decoding="async" onLoad={e=>{const img=e.currentTarget;const done=()=>setReady(prev=>({...prev,[mode]:true}));if(img.decode)img.decode().then(done,done);else done()}} onError={()=>setFailed(prev=>({...prev,[mode]:true}))}/>)}
+ {!ready.dark&&!ready.light&&<span className="project-loading">{project.name}</span>}
+ </div>
+}
+const rainGlyphs='01ABCDEF23456789アイウエオカキクケコサシスセソタチツテト';
+function CyberRain(){
+ const canvas=useRef(null);
+ useEffect(()=>{
+  const el=canvas.current,ctx=el.getContext('2d');
+  if(!ctx)return;
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  let width=0,height=0,streams=[],raf=0,last=0;
+  const randomGlyph=()=>rainGlyphs[Math.floor(Math.random()*rainGlyphs.length)];
+  function resize(){
+   width=window.innerWidth;height=window.innerHeight;
+   const dpr=Math.min(window.devicePixelRatio||1,1.5);
+   el.width=Math.round(width*dpr);el.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+   const gap=width<600?38:32;
+   streams=Array.from({length:Math.ceil(width/gap)},(_,i)=>({
+    x:i*gap+Math.random()*gap*.5,y:Math.random()*(height+200)-100,speed:22+Math.random()*42,
+    glyphs:Array.from({length:6+Math.floor(Math.random()*12)},randomGlyph),age:0
+   }));
+  }
+  function draw(now){
+   const dt=last?Math.min((now-last)/1000,.05):0;last=now;
+   ctx.clearRect(0,0,width,height);ctx.font='13px monospace';ctx.textBaseline='top';
+   for(const stream of streams){
+    stream.y+=stream.speed*dt;stream.age+=dt;
+    if(stream.age>.23){stream.age=0;const i=Math.floor(Math.random()*stream.glyphs.length);stream.glyphs[i]=randomGlyph()}
+    if(stream.y-stream.glyphs.length*17>height){stream.y=-Math.random()*240;stream.speed=22+Math.random()*42}
+    for(let i=0;i<stream.glyphs.length;i++){
+     const y=stream.y-i*17;if(y< -17||y>height)continue;
+     ctx.globalAlpha=i===0?.95:Math.pow(1-i/stream.glyphs.length,1.7)*.65;
+     ctx.fillStyle='#fff';ctx.fillText(stream.glyphs[i],stream.x,y);
+    }
+   }
+   ctx.globalAlpha=1;
+   if(!document.hidden&&!reduced.matches)raf=requestAnimationFrame(draw);
+  }
+  function stop(){cancelAnimationFrame(raf);raf=0;last=0}
+  function start(){stop();if(!document.hidden&&!reduced.matches)raf=requestAnimationFrame(draw);else ctx.clearRect(0,0,width,height)}
+  function onResize(){resize();start()}
+  resize();start();
+  window.addEventListener('resize',onResize,{passive:true});document.addEventListener('visibilitychange',start);reduced.addEventListener('change',start);
+  return()=>{stop();window.removeEventListener('resize',onResize);document.removeEventListener('visibilitychange',start);reduced.removeEventListener('change',start)};
+ },[]);
+ return <div className="cyber-rain" aria-hidden="true"><canvas ref={canvas}/></div>
 }
 function App(){
  const [theme,setTheme]=useState(()=>{try{const value=localStorage.getItem('bmg-theme');return ['dark','light','system'].includes(value)?value:'system'}catch{return 'system'}});
@@ -64,6 +117,7 @@ function App(){
  useEffect(()=>{if(!('IntersectionObserver' in window))return;const obs=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting)setActive(e.target.id)},{rootMargin:'-15% 0px -60% 0px'});document.querySelectorAll('main section[id]').forEach(e=>obs.observe(e));return()=>obs.disconnect()},[]);
  useEffect(()=>{const close=e=>{if(e.key==='Escape')setMenu(false)};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close)},[]);
  return <MotionConfig reducedMotion="user"><div className="site">
+ <CyberRain/>
  <a href="#main" className="skip">Skip to content</a>
  <header className="header"><div className="header-inner"><a href="#home" className="wordmark" aria-label="Bijoy Mathew George home">bijoy<span>.</span><small> / portfolio</small></a><nav id="site-nav" className={menu?'open':''} aria-label="Main navigation">{navigation.map(([id,label])=><a key={id} href={'#'+id} aria-current={active===id?'location':undefined} onClick={()=>setMenu(false)}>{label}</a>)}</nav><div className="header-actions"><ThemeToggle theme={theme} setTheme={setTheme}/><button className="menu" aria-controls="site-nav" aria-expanded={menu} onClick={()=>setMenu(v=>!v)}>{menu?'Close':'Menu'}</button></div></div><motion.div className="progress" style={{scaleX:scrollYProgress}}/></header>
  <main id="main" className="container">
