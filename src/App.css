@@ -87,7 +87,7 @@ nav a[aria-current=location] { text-decoration: underline; text-decoration-color
 .project-list { position: relative; display: grid; gap: 24px; }
 .project { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); gap: 22px; padding-bottom: 24px; border-bottom: var(--line-width) solid var(--line); align-items: start; }
 .project-visual { aspect-ratio: 4/3; overflow: hidden; border: var(--line-width) solid var(--line); border-radius: 9px; background: var(--surface); display: grid; place-items: center; }
-.project-visual img { width: 100%; height: 100%; object-fit: contain; transition: transform .35s; }
+.project-visual img { width: 100%; height: 100%; object-fit: cover; transition: transform .35s; }
 @media(hover:hover) { .project:hover img { transform: scale(1.035); } }
 .project-placeholder { display: grid; place-items: center; gap: 12px; width: 100%; height: 100%; background: radial-gradient(circle,var(--art),transparent 75%); align-content: center; }
 .project-placeholder span { font: 10px var(--mono); color: var(--muted); }
@@ -158,7 +158,7 @@ nav a[aria-current=location] { text-decoration: underline; text-decoration-color
   .section { padding-block: 42px; }
   .skills-grid { grid-template-columns: 1fr; gap: 24px; }
   .project { grid-template-columns: 1fr; gap: 16px; }
-  .project-visual { aspect-ratio: 16/10; }
+  .project-visual { aspect-ratio: 4/3; }
   .lab-feature { grid-template-columns: 1fr; padding: 18px; }
   .timeline article { grid-template-columns: 1fr; gap: 8px; }
   .facts { gap: 8px; }
@@ -252,7 +252,7 @@ nav a[aria-current=location] { text-decoration: underline; text-decoration-color
 .project-crossfade { position: relative; isolation: isolate; }
 .project-crossfade .project-layer {
  position: absolute; inset: 0; width: 100%; height: 100%;
- object-fit: contain; opacity: 0; transition: opacity .65s ease-in-out, transform .35s ease;
+ object-fit: cover; opacity: 0; transition: opacity .65s ease-in-out, transform .35s ease;
 }
 .project-crossfade .layer-dark { z-index: 1; }
 .project-crossfade .layer-light { z-index: 2; }
@@ -269,7 +269,7 @@ nav a[aria-current=location] { text-decoration: underline; text-decoration-color
  opacity: .72; transition: opacity .65s ease;
  mask-image: linear-gradient(90deg,#000 0%,#000d 18%,#0007 40%,#0007 60%,#000d 82%,#000 100%);
 }
-.cyber-rain canvas { display: block; width: 100%; height: 100%; filter: grayscale(1) sepia(1) saturate(3.5) hue-rotate(75deg) brightness(.95) drop-shadow(0 0 3px #40ff86); transition: filter .65s ease; }
+.cyber-rain canvas { display: block; width: 100%; height: 100%; filter: grayscale(1) sepia(1) saturate(3.5) hue-rotate(75deg) brightness(1.28) drop-shadow(0 0 2px #68ff9a); transition: filter .65s ease; }
 :root[data-theme=light] .cyber-rain { opacity: .58; }
 :root[data-theme=light] .cyber-rain canvas { filter: grayscale(1) sepia(1) saturate(3) hue-rotate(78deg) brightness(.39); }
 :root { transition: background-color .45s ease, color .45s ease; }
@@ -283,4 +283,11 @@ p,.kicker,.meta,.section-label>span,.skill-index,.credential-index,.project-metr
 @media(prefers-reduced-motion:reduce) {
  .cyber-rain { display: none; }
  .project-crossfade .project-layer { transition: none!important; }
+}
+
+/* Fill the entire project frame in either theme without stretching artwork. */
+.project-crossfade .project-layer { object-position: center; }
+:root:not([data-theme=light]) .cyber-rain { opacity: .78; }
+@media(max-width: 600px) {
+ :root:not([data-theme=light]) .cyber-rain { opacity: .63; }
 }
